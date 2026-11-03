@@ -4,7 +4,7 @@ import { createDbClient } from "@/lib/supabase/db";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { RegistroRow, type RegistroView } from "./registro-row";
-import { formatFecha, formatDuracionCorta } from "@/lib/utils";
+import { formatFecha, formatDuracionCorta, horaInputValue } from "@/lib/utils";
 
 export default async function RegistrosPage() {
   const profile = await requireProfile();
@@ -14,7 +14,7 @@ export default async function RegistrosPage() {
     db
       .from("time_entries")
       .select(
-        "id, descripcion, fecha, duracion_segundos, es_manual, project_id, hora_inicio"
+        "id, descripcion, fecha, duracion_segundos, es_manual, project_id, hora_inicio, hora_fin"
       )
       .eq("user_id", profile.id)
       .not("hora_fin", "is", null)
@@ -38,6 +38,8 @@ export default async function RegistrosPage() {
       fecha: e.fecha,
       duracionSegundos: e.duracion_segundos,
       esManual: e.es_manual,
+      horaInicio: horaInputValue(e.hora_inicio),
+      horaFin: e.hora_fin ? horaInputValue(e.hora_fin) : null,
       proyecto,
     };
     const grupo = grupos.get(e.fecha) ?? [];

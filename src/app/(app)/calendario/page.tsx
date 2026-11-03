@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Download, FileSpreadsheet } from "lucide-rea
 import { requireProfile } from "@/lib/session";
 import { createDbClient } from "@/lib/supabase/db";
 import { todayMadrid, semanaDe, addDias, mesDe, addMeses } from "@/lib/dates";
-import { cn, formatMesAnio, formatFecha } from "@/lib/utils";
+import { cn, formatMesAnio, formatFecha, horaInputValue } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
 import { hrefCalendario, type Periodo, type VistaCalendario } from "./href";
 import { MonthGrid, type DiaCelda } from "./month-grid";
@@ -106,7 +106,7 @@ export default async function CalendarioPage({
   let entradasQuery = db
     .from("time_entries")
     .select(
-      "id, user_id, project_id, descripcion, fecha, duracion_segundos, es_manual"
+      "id, user_id, project_id, descripcion, fecha, duracion_segundos, es_manual, hora_inicio, hora_fin"
     )
     .not("hora_fin", "is", null)
     .gte("fecha", consultaInicio)
@@ -280,6 +280,8 @@ export default async function CalendarioPage({
       fecha: e.fecha,
       duracionSegundos: e.duracion_segundos,
       esManual: e.es_manual,
+      horaInicio: horaInputValue(e.hora_inicio),
+      horaFin: e.hora_fin ? horaInputValue(e.hora_fin) : null,
       proyecto: {
         nombre: proyectoPorId.get(e.project_id)?.nombre ?? "Proyecto eliminado",
         color: proyectoPorId.get(e.project_id)?.color ?? "#8893a3",

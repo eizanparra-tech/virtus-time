@@ -18,6 +18,8 @@ export interface RegistroView {
   fecha: string;
   duracionSegundos: number;
   esManual: boolean;
+  horaInicio: string;
+  horaFin: string | null;
   proyecto: { nombre: string; color: string };
 }
 
@@ -61,6 +63,11 @@ export function RegistroRow({
           {registro.esManual && <Badge tone="info">Manual</Badge>}
         </div>
         <p className="mt-0.5 text-sm text-ink">{registro.descripcion}</p>
+        {!registro.esManual && registro.horaFin && (
+          <p className="mt-0.5 text-xs tabular-nums text-ink-muted">
+            {registro.horaInicio} – {registro.horaFin}
+          </p>
+        )}
       </div>
       <div className="flex shrink-0 items-center gap-3">
         <span className="text-sm font-medium tabular-nums text-ink">

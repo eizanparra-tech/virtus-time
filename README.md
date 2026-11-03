@@ -2,7 +2,7 @@
 
 Aplicación de registro de horas para VIRTUS COMPANY (16 socios), inspirada en Clockify.
 
-Este README explica lo que ya está construido (**Fases 1 a 14**): estructura del proyecto, diseño base, acceso por perfiles, base de datos, cronómetro, registro de horas, gestión de proyectos/tareas/equipo, estadísticas, informes semanales automáticos, calendario, exportaciones, un repaso de seguridad, los dos modos de la aplicación (Reloj y Calendario) con las fechas clave, la hora de inicio/pausa del cronómetro, el coste por hora y qué proyectos son facturables (visible para todo el equipo). Lo único que queda es que el equipo la use de verdad (ver "Antes de usarla con todo el equipo" más abajo).
+Este README explica lo que ya está construido (**Fases 1 a 15**): estructura del proyecto, diseño base, acceso por perfiles, base de datos, cronómetro, registro de horas, gestión de proyectos/tareas/equipo, estadísticas, informes semanales automáticos, calendario, exportaciones, un repaso de seguridad, los dos modos de la aplicación (Reloj y Calendario) con las fechas clave, la hora de inicio/pausa del cronómetro, el coste por hora y qué proyectos son facturables (visible para todo el equipo). Lo único que queda es que el equipo la use de verdad (ver "Antes de usarla con todo el equipo" más abajo).
 
 ## Qué funciona ya de verdad
 
@@ -11,7 +11,7 @@ Este README explica lo que ya está construido (**Fases 1 a 14**): estructura de
 - **Entrada por perfiles, sin contraseñas**: una pantalla con el nombre de cada socio; tocas el tuyo y entras. Un asistente de configuración inicial (`/setup`) crea el primer perfil (administrador), y solo funciona una vez.
 - **Dos modos, elegidos desde /inicio** (Fase 8): justo después de elegir tu perfil (y cada vez que vuelves a entrar) ves dos logos grandes. **Reloj** abre la aplicación de toda la vida: cronómetro, mis registros, proyectos, equipo, estadísticas, informes semanales y configuración. **Calendario** abre el calendario, las tareas y las fechas clave. Para cambiar de uno a otro sin volver a `/inicio`, hay un pequeño interruptor arriba del menú lateral con los dos mismos iconos.
 - **Cronómetro**: elegir proyecto, escribir en qué trabajas (obligatorio), iniciar/pausar/reanudar/finalizar; el tiempo se calcula siempre a partir de una hora real guardada en el servidor, nunca inventado en el navegador. Solo puede haber un cronómetro activo por socio. Se ve la **hora de inicio** (y, si está en pausa, desde qué hora) y, si se te olvidó pulsar "iniciar" pero ya llevabas un rato trabajando, puedes **corregir la hora de inicio** a mano: el tiempo de más se suma automáticamente al cronómetro (Fase 9).
-- **Registro manual de horas** y **Mis registros**: historial propio por día, con edición (descripción, fecha, duración) y borrado, guardando el historial de cambios.
+- **Registro manual de horas** y **Mis registros**: historial propio por día, con edición (descripción, fecha, duración) y borrado, guardando el historial de cambios. Cada registro hecho con el cronómetro muestra también la **hora a la que empezó y a la que terminó** (Fase 15); los registros manuales no la muestran, porque no se puede saber a qué hora exacta del día se trabajó realmente.
 - **Proyectos**: crear proyectos (admin), ver el detalle de cada uno, editarlo y asignarle socios. Cada proyecto puede marcarse como **facturable o no facturable** (Fase 11); todos los proyectos nuevos empiezan como facturables.
 - **Tareas**: crear tareas dentro de un proyecto, con responsable y fecha límite opcionales, cambiar su estado, y borrarlas (quien las creó o un administrador).
 - **Equipo**: dar de alta nuevos socios desde la web (sin que tengan que crear nada ellos), activar/desactivar cuentas y asignar el rol de administrador.
@@ -149,3 +149,4 @@ public/
 | 12 | Facturable/coste en los informes semanales, y visible para todo el equipo (no solo admin) | ✅ Hecho (código); no requiere migración |
 | 13 | En Estadísticas, pinchar en un socio despliega su desglose por proyecto | ✅ Hecho (código); no requiere migración |
 | 14 | Poder sacar el informe de la semana en curso cualquier día (no solo domingo/lunes) | ✅ Hecho (código); no requiere migración |
+| 15 | Hora de inicio y de fin en Mis registros (y en el Calendario) | ✅ Hecho (código); no requiere migración |
