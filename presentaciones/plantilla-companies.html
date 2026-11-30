@@ -12,7 +12,7 @@
 /* ==========================================================================
    PLANTILLA BASE · La Subasta de Buenas Prácticas
    Solo la base: título, marca de la company y qué hay que contar. Sin cajas ni huecos.
-   Teclas: ← → espacio · Inicio/Fin · F pantalla completa
+   Todas las slides se ven una debajo de otra (scroll). Con teclado: ← → espacio · Inicio/Fin · F pantalla completa
    Imprimir (Ctrl/Cmd + P) → PDF con una slide por página
    ========================================================================== */
 :root{
@@ -25,18 +25,16 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 /* 1rem = 1% del ancho de la slide 16:9, que siempre cabe entera en la ventana */
-html{font-size:min(1vw,1.7778vh);font-size:calc(min(100vw,100dvh * 1.77778) / 100);background:#050403;height:100%}
-body{height:100%;height:100dvh;overflow:hidden;background:#050403;color:var(--cream);font:300 1.7rem/1.5 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;display:grid;place-items:center}
-body.idle{cursor:none}
+html{font-size:min(1vw,1.7778vh);font-size:calc(min(100vw,100dvh * 1.77778) / 100);background:#050403;scroll-snap-type:y proximity}
+body{background:#050403;color:var(--cream);font:300 1.7rem/1.5 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 ::selection{background:rgba(227,187,77,.35)}
 b{font-weight:500}
 
-.slide{position:relative;display:none;width:100rem;height:56.25rem;overflow:hidden;flex:none;
+.slide{position:relative;display:block;width:100rem;height:56.25rem;margin:0 auto 2.5rem;overflow:hidden;scroll-snap-align:center;
   background:
     radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.6) 100%),
     radial-gradient(85% 65% at 50% -12%,#2a1f0d 0%,rgba(42,31,13,0) 64%),
     linear-gradient(180deg,#0c0a07,#050403 75%)}
-.slide.active{display:block}
 .slide::before{content:"";position:absolute;inset:1.4rem;border:1px solid rgba(227,187,77,.22);pointer-events:none;z-index:4}
 .slide::after{content:"";position:absolute;top:-10%;left:50%;width:46%;height:115%;margin-left:-23%;pointer-events:none;z-index:1;
   background:linear-gradient(180deg,rgba(255,218,130,.11),rgba(255,218,130,.03) 55%,rgba(255,218,130,0) 85%);
@@ -79,8 +77,9 @@ b{font-weight:500}
 @media print{
   @page{size:1920px 1080px;margin:0}
   html{font-size:19.2px!important;background:#050403;height:auto}
-  body{height:auto;overflow:visible;display:block;background:#050403}
-  .slide{display:block!important;width:1920px;height:1080px;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html{scroll-snap-type:none}
+  body{background:#050403}
+  .slide{display:block!important;margin:0!important;width:1920px;height:1080px;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .slide:last-child{break-after:auto;page-break-after:auto}
 }
 </style>
@@ -100,7 +99,7 @@ b{font-weight:500}
   </defs>
 </svg>
 
-<section class="slide active" data-title="Portada">
+<section class="slide" data-title="Portada">
   <div class="cv">
     <p class="eyebrow">Check-in del lunes</p>
     <h1 class="title"><span class="l1 foil">La Subasta</span><span class="l2">de <em class="foil">Buenas Prácticas</em></span></h1>
@@ -509,19 +508,30 @@ b{font-weight:500}
 (()=>{
 'use strict';
 const slides=[...document.querySelectorAll('.slide')],N=slides.length;
-let cur=0;
+/* slide más cercana al centro de la ventana */
+function current(){
+  let best=0,bd=Infinity;
+  slides.forEach((s,i)=>{const r=s.getBoundingClientRect(),d=Math.abs(r.top+r.height/2-innerHeight/2);if(d<bd){bd=d;best=i;}});
+  return best;
+}
 function go(n){
   n=Math.max(0,Math.min(N-1,n));
-  slides.forEach((s,i)=>s.classList.toggle('active',i===n));
-  cur=n;
+  slides[n].scrollIntoView({block:'center'});
+}
+/* título y #hash siguen a la slide que estás viendo */
+let tick=0;
+function sync(){
+  tick=0;
+  const n=current();
   document.title=(n?slides[n].dataset.title+' · ':'')+'Plantilla · La Subasta de Buenas Prácticas';
   try{history.replaceState(null,'','#'+(n+1));}catch(e){}
 }
+addEventListener('scroll',()=>{if(!tick)tick=requestAnimationFrame(sync);},{passive:true});
 addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;
   const k=e.key;
-  if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(k)){e.preventDefault();go(cur+1);}
-  else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k)){e.preventDefault();go(cur-1);}
+  if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(k)){e.preventDefault();go(current()+1);}
+  else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k)){e.preventDefault();go(current()-1);}
   else if(k==='Home'){e.preventDefault();go(0);}
   else if(k==='End'){e.preventDefault();go(N-1);}
   else if(k==='f'||k==='F'){
@@ -530,12 +540,10 @@ addEventListener('keydown',e=>{
     else(r.requestFullscreen||r.webkitRequestFullscreen||(()=>{})).call(r);
   }
 });
-addEventListener('click',e=>{go(e.clientX<innerWidth/3?cur-1:cur+1);});
-let idleT;
-addEventListener('pointermove',()=>{document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>document.body.classList.add('idle'),2200);});
-addEventListener('hashchange',()=>{const n=parseInt(location.hash.slice(1),10);if(n>=1&&n<=N&&n-1!==cur)go(n-1);});
-const start=parseInt(location.hash.slice(1),10);
-go(start>=1&&start<=N?start-1:0);
+/* si abres el archivo con #7, salta a esa slide */
+function fromHash(){const n=parseInt(location.hash.slice(1),10);if(n>=1&&n<=N)go(n-1);}
+addEventListener('load',fromHash);
+addEventListener('hashchange',()=>{const n=parseInt(location.hash.slice(1),10);if(n>=1&&n<=N&&n-1!==current())go(n-1);});
 })();
 </script>
 </body>
