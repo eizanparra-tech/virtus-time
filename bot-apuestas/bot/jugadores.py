@@ -1,9 +1,13 @@
 """Mercados de jugador a partir de sus partidos recientes y de lo que concede el rival."""
+import math
 from collections import defaultdict, deque
 
-from .conteos import Dispersion, lineas
+from .conteos import Dispersion, distribucion, lineas
 
 FUTBOL = {"totalShots": "tiros", "shotsOnTarget": "tiros a puerta", "foulsCommitted": "faltas"}
+# Sucesos raros: necesitan acercar mas cada jugador a la media (comprobado con el historico)
+RAROS = {"totalGoals": 15, "yellowCards": 15, "goalAssists": 15}
+FICHA_FUTBOL = {**FUTBOL, "totalGoals": "gol", "yellowCards": "amarilla", "goalAssists": "asistencia"}
 NBA = {"PTS": "puntos", "REB": "rebotes", "AST": "asistencias"}
 
 
@@ -23,17 +27,33 @@ class ModeloJugadores:
         if len(h) < self.min_n:
             return None
         s, n = self.media[stat]
-        base = (sum(x[stat] for x in h) + self.prior * s / n) / (len(h) + self.prior)
+        k0 = RAROS.get(stat, self.prior)
+        base = (sum(x[stat] for x in h) + k0 * s / n) / (len(h) + k0)
         t, k = self.total[stat]
         c = self.concede[rival, stat]
         factor = (sum(c) + self.pr * t / k) / ((len(c) + self.pr) * t / k)
         return base * factor
 
+    def prob_gol(self, jugador, rival):
+        """A partir de sus tiros: predice mejor que sus goles, que son muy pocos."""
+        mu = 0.0
+        for s in ("totalShots", "shotsOnTarget"):
+            m = self.esperado(jugador, s, rival)
+            if m is None:
+                return None
+            mu += 0.5 * m * self.media["totalGoals"][0] / self.media[s][0]
+        return 1 - math.exp(-mu)
+
+    def al_menos(self, jugador, stat, rival, n):
+        """P(llegar a n), o None sin historial."""
+        m = self.esperado(jugador, stat, rival)
+        return None if m is None else 1 - sum(distribucion(m, self.disp[stat].valor)[:n])
+
     def predecir(self, jugador, rival, minimo):
         """[(stat, signo, linea, p)]; solo 'mas de', que es lo que ofrecen las casas."""
         out = []
         for s in self.stats:
-            m = self.esperado(jugador, s, rival)
+            m = None if s in RAROS else self.esperado(jugador, s, rival)
             if m:
                 out += [(s, *z) for z in lineas(m, self.disp[s].valor, minimo) if z[0] == "+"]
         return out

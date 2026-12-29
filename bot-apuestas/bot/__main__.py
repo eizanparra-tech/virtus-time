@@ -10,12 +10,13 @@ from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from . import datos_espn as espn
+from . import ficha
 from .analisis_futbol import AnalisisLiga, texto
 from .conteos import normal
 from .datos_futbol import historico, leer
 from .elo import EloBaloncesto, EloTenis, sets
 from .futbol import ModeloFutbol
-from .jugadores import FUTBOL, NBA, ModeloJugadores, limpiar
+from .jugadores import FICHA_FUTBOL, FUTBOL, NBA, ModeloJugadores, limpiar
 from .seleccion import bien_pagadas, dificil, mismo_partido, por_partido, segura, simples
 
 RAIZ = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "datos")
@@ -54,6 +55,14 @@ CUOTA_MINIMA = 1.15  # equivale a un 87 % de probabilidad; fallo historico infer
 POCO_FIABLES = {"jugador faltas"}  # en la zona alta acertaba 8 puntos menos de lo previsto
 # Desviacion tipica de los puntos NBA fuera de muestra
 SD_NBA = {"total": 18.9, "dif": 14.9, "equipo": 12.0}
+
+
+FICHAS = {}  # partido -> ficha completa
+
+
+def nueva_ficha(partido, liga, cuando, secciones, jugadores=()):
+    FICHAS[partido] = {"partido": partido, "liga": liga, "cuando": cuando.astimezone(MADRID),
+                       "secciones": secciones, "jugadores": list(jugadores)}
 
 
 ESPERADO = {}  # partido -> resumen de lo que se espera
@@ -120,6 +129,7 @@ def futbol(ahora, limite):
            for t in temporadas for l in LIGAS])
     prox = bajar([("proximos.csv", f"{FD}/fixtures.csv", False)])
     hist, ligas, out, n = historico(os.path.join(RAIZ, "futbol")), {}, [], 0
+    propios = {}  # (liga, hora) -> partidos, para unir los jugadores de ESPN
     for f in leer(prox[0]) if prox else []:
         hora = datetime.strptime(f["hora"] or "12:00", "%H:%M").time()
         t = datetime.combine(f["fecha"], hora, LONDRES).astimezone(timezone.utc)
@@ -135,6 +145,9 @@ def futbol(ahora, limite):
                             texto(("goles", k), f["local"], f["visitante"]), p, "bien pagada",
                             (LIGAS_ESPN.get(d, d), t), "fd", c))
         ESPERADO[f"{f['local']} - {f['visitante']}"] = ligas[d].esperado(f["local"], f["visitante"])
+        nueva_ficha(f"{f['local']} - {f['visitante']}", "Futbol " + d, t,
+                    ficha.equipos_futbol(ligas[d], f["local"], f["visitante"]))
+        propios.setdefault((LIGAS_ESPN.get(d), t), []).append((f["local"], f["visitante"]))
         for clave, p in ligas[d].opciones(f["local"], f["visitante"], P_LINEAS):
             out.append(pick("Futbol " + d, t, f"{f['local']} - {f['visitante']}",
                             texto(clave, f["local"], f["visitante"]), p, clave[0],
@@ -152,11 +165,18 @@ def futbol(ahora, limite):
         prox = [x for x in ps if x[3] and ahora < x[1] < limite]
         if not prox:
             continue
-        mod = ModeloJugadores(FUTBOL)
+        mod = ModeloJugadores(FICHA_FUTBOL)
         for r in resumenes("soccer/" + e, [(x[0], x[1]) for x in ps if x[2]]):
-            mod.actualizar(limpiar(r, FUTBOL))
+            mod.actualizar(limpiar(r, FICHA_FUTBOL))
         for _, t, _, _, l, v in prox:
             out += picks_jugadores(mod, FUTBOL, "Futbol " + d, t, l, v, (e, t))
+            js = ficha.jugadores_futbol(mod, l, v)
+            c = propios.get((e, t), [])
+            par = c[0] if len(c) == 1 else ficha.emparejar((l, v), c)
+            if par:
+                FICHAS[" - ".join(par)]["jugadores"] = js
+            else:
+                nueva_ficha(f"{l} - {v}", "Futbol " + d, t, [], js)
     return out, n
 
 
@@ -209,6 +229,8 @@ def nba(ahora, limite):
         x, y = pts.goles_esperados(l, v)
         x, y = x - resta["home"], y - resta["away"]
         ESPERADO[f"{l} - {v}"] = f"puntos {x:.0f}-{y:.0f}"
+        nueva_ficha(f"{l} - {v}", "NBA", g["fecha"], ficha.equipos_nba(l, v, p, x, y, SD_NBA),
+                    ficha.jugadores_nba(jug, l, v, fuera))
         for q in P_LINEAS:
             for quien, mu, sd, fam in (("", x + y, SD_NBA["total"], "puntos totales"),
                                        (" de " + l, x, SD_NBA["equipo"], "puntos equipo"),
@@ -246,6 +268,7 @@ def tenis(ahora, limite):
                 ops += [(f"{a} gana al menos un set", s["a"], "sets"),
                         (f"{b} gana al menos un set", s["b"], "sets"),
                         ("se decide en 2 sets", s["dos"], "sets")]
+            nueva_ficha(f"{a} - {b}", "Tenis", x["fecha"], [("Mercados", [(o, q) for o, q, _ in ops])])
             for op, q, fam in ops:
                 out.append(pick("Tenis", x["fecha"], f"{a} - {b}", op, q, fam,
                                 ("tenis", a, b), "espn", nota=x["torneo"]))
@@ -269,6 +292,7 @@ def main():
     ap.add_argument("--partido", help="muestra TODOS los mercados de los partidos con ese texto")
     ap.add_argument("--hoy", action="store_true",
                     help="una recomendacion para cada partido de las proximas 24 horas")
+    ap.add_argument("--web", metavar="FICHERO", help="guarda la ficha completa de cada partido en HTML")
     ap.add_argument("--solo", default="futbol,nba,tenis")
     a = ap.parse_args()
     if not 1.1 <= a.cuota_minima < 1 / P_MIN:
@@ -283,6 +307,13 @@ def main():
         unicos = {(x["partido"], x["opcion"], x["familia"] == "bien pagada"): x for x in ps if x["p"] >= P_MIN}
         print(f"{d}: {n} partidos, {len(unicos)} apuestas posibles analizadas")
         picks += unicos.values()
+    if a.web:
+        for f in FICHAS.values():
+            f["top"] = ficha.lo_mas_claro(f["secciones"], f["jugadores"])
+        with open(a.web, "w", encoding="utf-8") as fh:
+            fh.write(ficha.html(list(FICHAS.values()), ahora.astimezone(MADRID)))
+        print(f"Ficha de {len(FICHAS)} partidos guardada en {a.web}")
+        return
     if a.hoy:
         # Las de jugador se omiten: dependen de una alineacion que aun no se conoce.
         ps = por_partido([x for x in picks if x["familia"] != "bien pagada"

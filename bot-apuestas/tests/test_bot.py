@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from bot.analisis_futbol import acierta, texto
 from bot.conteos import lineas, normal
 from bot.elo import EloBaloncesto, EloTenis, _a_cinco_sets
+from bot.ficha import emparejar, html, lo_mas_claro
 from bot.futbol import MERCADOS, ModeloFutbol
 from bot.seleccion import bien_pagadas, mismo_partido, por_partido, segura, simples, sin_margen
 
@@ -101,6 +102,24 @@ class Elegir(unittest.TestCase):
     def test_mismo_partido_con_nombres_distintos(self):
         ps = [P("Ath Bilbao - Betis", .66, grupo=1), P("Athletic - Real Betis", .65, "y", grupo=1, fuente="espn")]
         self.assertEqual(len(simples(ps, 1.5, .6)), 1)
+
+
+class Ficha(unittest.TestCase):
+    def test_emparejar(self):
+        c = [("Man United", "Sunderland"), ("Nott'm Forest", "Leeds"), ("Betis", "Ath Bilbao")]
+        self.assertEqual(emparejar(("Manchester United", "Sunderland"), c), c[0])
+        self.assertEqual(emparejar(("Nottingham Forest", "Leeds United"), c), c[1])
+        self.assertEqual(emparejar(("Real Betis", "Athletic Club"), c), c[2])
+        self.assertIsNone(emparejar(("Fulham", "Arsenal"), c))
+
+    def test_lo_mas_claro(self):
+        s = [("Goles", [("a", .95), ("b", .8), ("c", .72)]), ("X", [("d", .5)])]
+        j = [("Eq", ["Tiros 1+", "2+", "Gol"], [("Pepe", [.9, .75, .2])])]
+        self.assertEqual(lo_mas_claro(s, j), [("b", .8), ("Pepe (Eq): Tiros 2+", .75)])
+
+    def test_html_escapa(self):
+        f = {"partido": "<b>A", "liga": "x", "cuando": D, "secciones": [("t", [("o", .5)])], "jugadores": [], "top": []}
+        self.assertNotIn("<b>A", html([f], D))
 
 
 class Mercados(unittest.TestCase):

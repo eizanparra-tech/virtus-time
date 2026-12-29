@@ -7,6 +7,7 @@ cd bot-apuestas
 pip install -r requirements.txt
 python -m bot                      # hasta 3 apuestas seguras al día, próximas 48 h
 python -m bot --hoy                # una recomendación por partido, próximas 24 h
+python -m bot --web fichas.html    # TODAS las opciones de cada partido, con jugadores
 python -m bot --combinadas         # añade una combinada segura y otra difícil
 python -m bot --cuota-minima 1.5   # más cuota, más fallos
 python -m bot --partido arsenal    # TODOS los mercados de un partido
