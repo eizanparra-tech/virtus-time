@@ -123,6 +123,21 @@ def lo_mas_claro(secciones, jugadores):
     return out + sorted(js.values(), key=lambda f: -f[1])[:2]
 
 
+def candidatas(f, maximo=3):
+    """Opciones del 85 % o mas, sin cuota conocida, con mas opciones de pagar 1,20.
+
+    Son las mas cercanas al 85 %: cuanto mas segura es una apuesta, menos paga.
+    """
+    bloques = f["secciones"] + [("Jugadores", [(o, p) for _, o, p in opciones_jugadores(f["jugadores"], 0.85)
+                                               if "Falta" not in o])]
+    mejores = []
+    for _, filas in bloques:
+        buenas = [x for x in filas if x[1] >= 0.85 and x[0] not in f["cuotas"]]
+        if buenas:
+            mejores.append(min(buenas, key=lambda x: x[1]))
+    return sorted(mejores, key=lambda x: x[1])[:maximo]
+
+
 def _tildes(s):
     for a, b in (("mas de", "más de"), ("corners", "córners"), ("handicap", "hándicap")):
         s = s.replace(a, b)
@@ -149,6 +164,12 @@ CSS = """:root{--f:#f6f7f4;--c:#fff;--t:#16211b;--s:#5d6b63;--l:#dde3dc;--a:#0b6
 @media(prefers-color-scheme:dark){:root{--f:#101613;--c:#18201c;--t:#e9efea;--s:#9aa89f;--l:#2b3630;--a:#6fd6a3;--m:#ffe36b;--b:#173f2b;--n:#443b0c;--g:#28312c}}
 *{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:16px/1.45 system-ui,sans-serif}
 main{max-width:860px;margin:auto;padding:20px 14px 60px}h1{font-size:1.5rem;margin:0 0 4px}p{color:var(--s);margin:4px 0 14px}
+h2{font-size:1.15rem;margin:18px 0 4px}h3 small{font-weight:400;color:var(--s)}
+#bp{width:100%;font:600 1rem system-ui,sans-serif;padding:12px;border:0;border-radius:8px;background:#0b6b43;color:#fff;cursor:pointer;margin-bottom:12px;position:sticky;top:8px;z-index:2}
+#per .x{padding:0}#per h3{margin:14px 0 4px}#per ul{padding:0}#per table{width:100%;white-space:normal}#per tbody tr{cursor:pointer}
+#per td:nth-child(2),#per th:nth-child(2){text-align:left}#per td{padding:10px 6px}#per td button{all:unset;cursor:pointer;font-weight:600;text-decoration:underline}#per td button:focus-visible{outline:2px solid var(--a)}
+#per th:first-child,#per td:first-child{background:none;padding-left:0}
+[hidden]{display:none!important}
 #q{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--l);border-radius:8px;background:var(--c);color:var(--t);margin-bottom:12px}
 details{border:1px solid var(--l);border-radius:8px;background:var(--c);margin:8px 0}summary{cursor:pointer;padding:12px;font-weight:600}
 summary small{display:block;font-weight:400;color:var(--s)}details details{margin:8px}details details summary{padding:10px 12px}
@@ -171,8 +192,18 @@ if(p<75){c='r'}else if(q===null){c='z';t='Media: falta cuota'}else{
 if(p>=85&&q>=1.2){c='a';t='Media: ideal'}else if(p>=85||q>=1.2){c='m';t='Media: regular'}
 if(p/100*q<1&&c!=='r')t+=' (paga poco)'}M.className='med '+c;M.textContent=t}
 const todos=[...document.querySelectorAll('li')],por={};todos.forEach(l=>(por[l.dataset.k]??=[]).push(l));
+const $=i=>document.getElementById(i);
+function perfectos(){const v=new Set(),t=$('tp');t.replaceChildren();todos.forEach(l=>{const k=l.dataset.k;
+if(v.has(k)||!l.querySelector('.med').classList.contains('a'))return;v.add(k);const r=t.insertRow();
+const b=document.createElement('button');b.type='button';b.textContent=l.dataset.m;const c=r.insertCell();c.append(b,document.createElement('br'),l.dataset.h);
+r.insertCell().textContent=l.dataset.o;r.insertCell().textContent=l.dataset.p+'%';r.insertCell().textContent=num(l.querySelector('input').value).toFixed(2).replace('.',',');
+r.onclick=()=>{ver(false);$('q').value='';$('q').oninput({target:$('q')});const d=[...document.querySelectorAll('.p')].find(d=>d.dataset.m===l.dataset.m);d.open=true;
+const o=[...d.querySelectorAll('li')].find(x=>x.dataset.k===k);if(o){o.closest('details').open=true;o.scrollIntoView({block:'center'})}else d.scrollIntoView()}});
+$('n').textContent=v.size;t.closest('.x').hidden=!v.size;$('nada').hidden=!!v.size}
+function ver(s){$('per').hidden=!s;$('fichas').hidden=s;$('bp').setAttribute('aria-expanded',s);$('bp').firstChild.data=s?'Volver a los partidos · perfectos (':'Casos perfectos (';}
+$('bp').onclick=()=>{ver($('per').hidden);scrollTo(0,0)};
 todos.forEach(l=>{const e=l.querySelector('input'),k=l.dataset.k,g=leer(k);if(g)e.value=g;pinta(l);
-e.oninput=()=>{guardar(k,e.value.trim());por[k].forEach(o=>{if(o!==l)o.querySelector('input').value=e.value;pinta(o)})}});
+e.oninput=()=>{guardar(k,e.value.trim());por[k].forEach(o=>{if(o!==l)o.querySelector('input').value=e.value;pinta(o)});perfectos()}});perfectos();
 document.getElementById('q').oninput=e=>{const q=e.target.value.toLowerCase();
 document.querySelectorAll('.p').forEach(d=>d.hidden=!d.textContent.toLowerCase().includes(q))}"""
 
@@ -187,7 +218,8 @@ def _opcion(f, o, p):
     cuota, casa = f["cuotas"].get(o, (None, "Bet365"))
     clave = f"{f['cuando']:%Y%m%d}|{f['partido']}|{o}"
     nombre = escape(_tildes(o))
-    return (f'<li data-k="{escape(clave)}" data-p="{round(p * 100)}">{nombre}<div class=v><b class={_clase(p)}>{p:.0%}</b>'
+    return (f'<li data-k="{escape(clave)}" data-p="{round(p * 100)}" data-m="{escape(f["partido"])}" '
+            f'data-h="{f["cuando"]:%d/%m %H:%M}" data-o="{nombre}">{nombre}<div class=v><b class={_clase(p)}>{p:.0%}</b>'
             f'<label>{casa}<input inputmode=decimal aria-label="Cuota de {nombre}" '
             f'placeholder="{1 / max(p, 0.001):.2f}" value="{f"{cuota:.2f}" if cuota else ""}"></label>'
             f"<b class=med></b></div></li>")
@@ -195,9 +227,13 @@ def _opcion(f, o, p):
 
 def html(fichas, generado):
     """fichas: [{partido, liga, cuando, secciones, jugadores, cuotas, top}]"""
-    cuerpo = []
+    cuerpo, faltan = [], []
     for f in sorted(fichas, key=lambda f: f["cuando"]):
-        h = [f"<details class=p><summary>{escape(f['partido'])}<small>{f['cuando']:%d/%m %H:%M} · "
+        if c := candidatas(f):
+            faltan.append(f"<h3>{escape(f['partido'])} <small>{f['cuando']:%d/%m %H:%M}</small></h3><ul>"
+                          + "".join(_opcion(f, o, p) for o, p in c) + "</ul>")
+    for f in sorted(fichas, key=lambda f: f["cuando"]):
+        h = [f"<details class=p data-m=\"{escape(f['partido'])}\"><summary>{escape(f['partido'])}<small>{f['cuando']:%d/%m %H:%M} · "
              f"{escape(f['liga'])}</small></summary>"]
         bloques = [("Lo más claro", f["top"])] + f["secciones"]
         bloques.append(("Jugadores con 75 % o más", [(o, p) for _, o, p in opciones_jugadores(f["jugadores"], 0.745)]))
@@ -220,5 +256,10 @@ def html(fichas, generado):
 <title>Fichas de partidos</title><style>{CSS}</style><main><h1>Fichas de partidos</h1>
 <p>Actualizado el {generado:%d/%m/%Y a las %H:%M} (Madrid). Escribe en la casilla la cuota que veas en Bet365 y sale el color de la media. El número gris de la casilla es la cuota mínima para que compense.</p>
 <p>Media verde: 85 % o más y cuota de 1,20 o más. Amarilla: solo cumple una de las dos (con al menos un 75 %). Gris: el resto.</p>
-<input id=q type=search placeholder="Busca un equipo o jugador" aria-label="Busca un equipo o jugador">{''.join(cuerpo)}</main>
+<button id=bp type=button aria-expanded=false>Casos perfectos (<span id=n>0</span>)</button>
+<section id=per hidden><h2>Casos perfectos</h2><p>85 % o más y cuota de 1,20 o más. Toca una fila para abrir su partido.</p>
+<div class=x><table><thead><tr><th>Partido</th><th>Apuesta</th><th>Prob.</th><th>Cuota</th></tr></thead><tbody id=tp></tbody></table></div>
+<p id=nada>Ahora mismo no hay ninguno con las cuotas que están puestas. Rellena las de abajo y aparecerán aquí.</p>
+<h2>Les falta la cuota</h2><p>Ya tienen un 85 % o más. Si Bet365 paga 1,20 o más, suben a la tabla.</p>{''.join(faltan)}</section>
+<div id=fichas><input id=q type=search placeholder="Busca un equipo o jugador" aria-label="Busca un equipo o jugador">{''.join(cuerpo)}</div></main>
 <script>{JS}</script></html>"""
