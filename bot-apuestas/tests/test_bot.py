@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from bot.analisis_futbol import acierta, texto
 from bot.conteos import lineas, normal
 from bot.elo import EloBaloncesto, EloTenis, _a_cinco_sets
-from bot.ficha import emparejar, html, lo_mas_claro
+from bot.ficha import _clase, emparejar, html, lo_mas_claro
 from bot.futbol import MERCADOS, ModeloFutbol
 from bot.seleccion import bien_pagadas, mismo_partido, por_partido, segura, simples, sin_margen
 
@@ -116,6 +116,9 @@ class Ficha(unittest.TestCase):
         s = [("Goles", [("a", .95), ("b", .8), ("c", .72)]), ("X", [("d", .5)])]
         j = [("Eq", ["Tiros 1+", "2+", "Gol"], [("Pepe", [.9, .75, .2])])]
         self.assertEqual(lo_mas_claro(s, j), [("b", .8), ("Pepe (Eq): Tiros 2+", .75)])
+
+    def test_colores(self):
+        self.assertEqual([_clase(p) for p in (.9, .80, .796, .79, .75, .74, .3)], list("aaammrr"))
 
     def test_html_escapa(self):
         f = {"partido": "<b>A", "liga": "x", "cuando": D, "secciones": [("t", [("o", .5)])], "jugadores": [], "top": []}

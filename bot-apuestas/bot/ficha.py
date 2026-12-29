@@ -139,8 +139,8 @@ def emparejar(partido, candidatos, minimo=0.55):
     return notas[0][1]
 
 
-CSS = """:root{--f:#f6f7f4;--c:#fff;--t:#16211b;--s:#5d6b63;--l:#dde3dc;--a:#0b6b43;--m:#8a5a00;--b:#e3f3e9;--n:#fbf0d9}
-@media(prefers-color-scheme:dark){:root{--f:#101613;--c:#18201c;--t:#e9efea;--s:#9aa89f;--l:#2b3630;--a:#6fd6a3;--m:#e8bd6a;--b:#173526;--n:#3a2f17}}
+CSS = """:root{--f:#f6f7f4;--c:#fff;--t:#16211b;--s:#5d6b63;--l:#dde3dc;--a:#0b6b43;--m:#6b5600;--b:#e3f3e9;--n:#ffef9e}
+@media(prefers-color-scheme:dark){:root{--f:#101613;--c:#18201c;--t:#e9efea;--s:#9aa89f;--l:#2b3630;--a:#6fd6a3;--m:#ffe36b;--b:#173526;--n:#443b0c}}
 *{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:16px/1.45 system-ui,sans-serif}
 main{max-width:860px;margin:auto;padding:20px 14px 60px}h1{font-size:1.5rem;margin:0 0 4px}p{color:var(--s);margin:4px 0 14px}
 input{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--l);border-radius:8px;background:var(--c);color:var(--t);margin-bottom:12px}
@@ -154,7 +154,8 @@ th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:
 
 
 def _clase(p):
-    return "a" if p >= 0.75 else "m" if p >= 0.55 else "r"
+    p = round(p, 2)  # el color coincide con el porcentaje que se lee
+    return "a" if p >= 0.80 else "m" if p >= 0.75 else "r"
 
 
 def html(fichas, generado):
@@ -185,7 +186,7 @@ def html(fichas, generado):
         cuerpo.append("".join(h) + "</details>")
     return f"""<!DOCTYPE html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Fichas de partidos</title><style>{CSS}</style><main><h1>Fichas de partidos</h1>
-<p>Actualizado el {generado:%d/%m/%Y a las %H:%M} (Madrid). Junto a cada probabilidad va la cuota mínima para que compense. Si pagan menos, déjala.</p>
+<p>Actualizado el {generado:%d/%m/%Y a las %H:%M} (Madrid). Junto a cada probabilidad va la cuota mínima para que compense. Si pagan menos, déjala. Verde: 80 % o más. Amarillo: de 75 a 79 %. Gris: menos de 75 %.</p>
 <input type=search placeholder="Busca un equipo o jugador" aria-label="Busca un equipo o jugador">{''.join(cuerpo)}</main>
 <script>document.querySelector('input').oninput=e=>{{const q=e.target.value.toLowerCase();
 document.querySelectorAll('.p').forEach(d=>d.hidden=!d.textContent.toLowerCase().includes(q))}}</script></html>"""
