@@ -93,6 +93,22 @@ def equipos_nba(l, v, p, x, y, sd):
              + escalera(y, sd["equipo"], f" puntos de {v}"))]
 
 
+def opciones_jugadores(jugadores, minimo):
+    """[(jugador, opcion, p)] de las tablas de jugadores que llegan al minimo."""
+    out = []
+    for eq, cols, filas in jugadores:
+        for nombre, ps in filas:
+            base = ""
+            for c, p in zip(cols, ps):
+                if c[0].isdigit() and " " not in c:  # "2+" hereda el nombre de la columna anterior
+                    c = f"{base} {c}"
+                elif c[-1] == "+" and " " in c:
+                    base = c.rsplit(" ", 1)[0]
+                if p is not None and p >= minimo:
+                    out.append((nombre, f"{nombre} ({eq}): {c}", p))
+    return out
+
+
 def lo_mas_claro(secciones, jugadores):
     """La mejor opcion de cada apartado (70-90 %) y los dos jugadores con mas opciones."""
     out = []
@@ -100,21 +116,11 @@ def lo_mas_claro(secciones, jugadores):
         buenas = [f for f in filas if 0.70 <= f[1] <= 0.90]
         if buenas:
             out.append(max(buenas, key=lambda f: f[1]))
-    js = []
-    for eq, cols, filas in jugadores:
-        base = ""
-        for nombre, ps in filas:
-            suyas = []
-            for c, p in zip(cols, ps):
-                if c[0].isdigit() and " " not in c:  # "2+" hereda el nombre de la columna anterior
-                    c = f"{base} {c}"
-                elif c[-1] == "+" and " " in c:
-                    base = c.rsplit(" ", 1)[0]
-                if p is not None and 0.70 <= p <= 0.90 and "Falta" not in c:
-                    suyas.append((f"{nombre} ({eq}): {c}", p))
-            if suyas:
-                js.append(max(suyas, key=lambda f: f[1]))
-    return out + sorted(js, key=lambda f: -f[1])[:2]
+    js = {}
+    for nombre, o, p in opciones_jugadores(jugadores, 0.70):
+        if p <= 0.90 and "Falta" not in o and p > js.get(nombre, ("", 0))[1]:
+            js[nombre] = (o, p)
+    return out + sorted(js.values(), key=lambda f: -f[1])[:2]
 
 
 def _tildes(s):
@@ -139,18 +145,36 @@ def emparejar(partido, candidatos, minimo=0.55):
     return notas[0][1]
 
 
-CSS = """:root{--f:#f6f7f4;--c:#fff;--t:#16211b;--s:#5d6b63;--l:#dde3dc;--a:#0b6b43;--m:#6b5600;--b:#e3f3e9;--n:#ffef9e}
-@media(prefers-color-scheme:dark){:root{--f:#101613;--c:#18201c;--t:#e9efea;--s:#9aa89f;--l:#2b3630;--a:#6fd6a3;--m:#ffe36b;--b:#173526;--n:#443b0c}}
+CSS = """:root{--f:#f6f7f4;--c:#fff;--t:#16211b;--s:#5d6b63;--l:#dde3dc;--a:#0b6b43;--m:#6b5600;--b:#d3efdf;--n:#ffef9e;--g:#e9ece8}
+@media(prefers-color-scheme:dark){:root{--f:#101613;--c:#18201c;--t:#e9efea;--s:#9aa89f;--l:#2b3630;--a:#6fd6a3;--m:#ffe36b;--b:#173f2b;--n:#443b0c;--g:#28312c}}
 *{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:16px/1.45 system-ui,sans-serif}
 main{max-width:860px;margin:auto;padding:20px 14px 60px}h1{font-size:1.5rem;margin:0 0 4px}p{color:var(--s);margin:4px 0 14px}
-input{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--l);border-radius:8px;background:var(--c);color:var(--t);margin-bottom:12px}
+#q{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--l);border-radius:8px;background:var(--c);color:var(--t);margin-bottom:12px}
 details{border:1px solid var(--l);border-radius:8px;background:var(--c);margin:8px 0}summary{cursor:pointer;padding:12px;font-weight:600}
-summary small{display:block;font-weight:400;color:var(--s)}details details{margin:8px 12px}details details summary{padding:10px 12px}
-ul{list-style:none;margin:0;padding:0 12px 10px}li{display:flex;gap:10px;justify-content:space-between;padding:7px 0;border-top:1px solid var(--l)}
-b{font-variant-numeric:tabular-nums;white-space:nowrap;padding:1px 7px;border-radius:5px;font-weight:600}
-.a{background:var(--b);color:var(--a)}.m{background:var(--n);color:var(--m)}.r{color:var(--s)}li i{font-style:normal;color:var(--s);font-weight:400;font-size:.85em}
+summary small{display:block;font-weight:400;color:var(--s)}details details{margin:8px}details details summary{padding:10px 12px}
+ul{list-style:none;margin:0;padding:0 12px 10px}li{padding:9px 0;border-top:1px solid var(--l)}
+.v{display:grid;grid-template-columns:58px 1fr 1fr;gap:8px;margin-top:6px;align-items:stretch}
+.v>*{border-radius:6px;padding:7px 6px;text-align:center;font-weight:600;font-size:.92rem;font-variant-numeric:tabular-nums;min-width:0}
+.v label{display:flex;gap:5px;align-items:center;justify-content:center;font-weight:400;font-size:.8rem}
+.v input{width:58px;font:600 1rem system-ui,sans-serif;text-align:center;border:1px solid var(--s);border-radius:5px;background:var(--c);color:var(--t);padding:3px}
+.v>b{display:grid;place-items:center}
+td b{padding:1px 7px;border-radius:5px;font-weight:600}
+.a{background:var(--b);color:var(--a)}.m{background:var(--n);color:var(--m)}.r{background:var(--g);color:var(--s)}.z{border:1px dashed var(--l);color:var(--s)}td .r{background:none}
 .x{overflow-x:auto;padding:0 12px 12px}table{border-collapse:collapse;font-size:.88rem;white-space:nowrap}th,td{padding:6px 7px;text-align:right;border-top:1px solid var(--l)}
 th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--c)}th{color:var(--s);font-weight:500}h3{font-size:.95rem;margin:12px 12px 4px}"""
+
+JS = """const P='cuota|',num=t=>{const n=parseFloat(String(t).replace(',','.'));return n>1&&n<1000?n:null};
+const leer=k=>{try{return localStorage.getItem(P+k)}catch(e){return null}},guardar=(k,v)=>{try{v?localStorage.setItem(P+k,v):localStorage.removeItem(P+k)}catch(e){}};
+function pinta(li){const p=+li.dataset.p,e=li.querySelector('input'),q=num(e.value),L=e.parentNode,M=li.querySelector('.med');
+L.className=q===null?'z':q>=1.2?'a':q>=1.1?'m':'r';let c='r',t='Media: no';
+if(p<75){c='r'}else if(q===null){c='z';t='Media: falta cuota'}else{
+if(p>=85&&q>=1.2){c='a';t='Media: ideal'}else if(p>=85||q>=1.2){c='m';t='Media: regular'}
+if(p/100*q<1&&c!=='r')t+=' (paga poco)'}M.className='med '+c;M.textContent=t}
+const todos=[...document.querySelectorAll('li')],por={};todos.forEach(l=>(por[l.dataset.k]??=[]).push(l));
+todos.forEach(l=>{const e=l.querySelector('input'),k=l.dataset.k,g=leer(k);if(g)e.value=g;pinta(l);
+e.oninput=()=>{guardar(k,e.value.trim());por[k].forEach(o=>{if(o!==l)o.querySelector('input').value=e.value;pinta(o)})}});
+document.getElementById('q').oninput=e=>{const q=e.target.value.toLowerCase();
+document.querySelectorAll('.p').forEach(d=>d.hidden=!d.textContent.toLowerCase().includes(q))}"""
 
 
 def _clase(p):
@@ -158,23 +182,31 @@ def _clase(p):
     return "a" if p >= 0.85 else "m" if p >= 0.75 else "r"
 
 
+def _opcion(f, o, p):
+    """Una apuesta con sus tres colores: porcentaje, cuota real y media (los dos ultimos, en JS)."""
+    cuota, casa = f["cuotas"].get(o, (None, "Bet365"))
+    clave = f"{f['cuando']:%Y%m%d}|{f['partido']}|{o}"
+    nombre = escape(_tildes(o))
+    return (f'<li data-k="{escape(clave)}" data-p="{round(p * 100)}">{nombre}<div class=v><b class={_clase(p)}>{p:.0%}</b>'
+            f'<label>{casa}<input inputmode=decimal aria-label="Cuota de {nombre}" '
+            f'placeholder="{1 / max(p, 0.001):.2f}" value="{f"{cuota:.2f}" if cuota else ""}"></label>'
+            f"<b class=med></b></div></li>")
+
+
 def html(fichas, generado):
-    """fichas: [{partido, liga, cuando, secciones, jugadores, top}]"""
-    li = lambda o, p: (f"<li><span>{escape(_tildes(o))}</span><b class={_clase(p)}>{p:.0%} "
-                       f"<i>{1 / max(p, 0.001):.2f}</i></b></li>")
+    """fichas: [{partido, liga, cuando, secciones, jugadores, cuotas, top}]"""
     cuerpo = []
     for f in sorted(fichas, key=lambda f: f["cuando"]):
         h = [f"<details class=p><summary>{escape(f['partido'])}<small>{f['cuando']:%d/%m %H:%M} · "
              f"{escape(f['liga'])}</small></summary>"]
-        if f["top"]:
-            h.append("<details open><summary>Lo más claro</summary><ul>"
-                     + "".join(li(o, p) for o, p in f["top"]) + "</ul></details>")
-        for t, filas in f["secciones"]:
+        bloques = [("Lo más claro", f["top"])] + f["secciones"]
+        bloques.append(("Jugadores con 75 % o más", [(o, p) for _, o, p in opciones_jugadores(f["jugadores"], 0.745)]))
+        for i, (t, filas) in enumerate(bloques):
             if filas:
-                h.append(f"<details><summary>{escape(t)}</summary><ul>"
-                         + "".join(li(o, p) for o, p in filas) + "</ul></details>")
+                h.append(f"<details{'' if i else ' open'}><summary>{escape(t)}</summary><ul>"
+                         + "".join(_opcion(f, o, p) for o, p in filas) + "</ul></details>")
         if f["jugadores"]:
-            h.append("<details><summary>Jugadores</summary>")
+            h.append("<details><summary>Todos los jugadores</summary>")
             for eq, cols, filas in f["jugadores"]:
                 h.append(f"<h3>{escape(eq)}</h3><div class=x><table><tr><th>Si es titular</th>"
                          + "".join(f"<th>{escape(c)}</th>" for c in cols) + "</tr>")
@@ -186,7 +218,7 @@ def html(fichas, generado):
         cuerpo.append("".join(h) + "</details>")
     return f"""<!DOCTYPE html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Fichas de partidos</title><style>{CSS}</style><main><h1>Fichas de partidos</h1>
-<p>Actualizado el {generado:%d/%m/%Y a las %H:%M} (Madrid). Junto a cada probabilidad va la cuota mínima para que compense. Si pagan menos, déjala. Verde: 85 % o más. Amarillo: de 75 a 84 %. Gris: menos de 75 %.</p>
-<input type=search placeholder="Busca un equipo o jugador" aria-label="Busca un equipo o jugador">{''.join(cuerpo)}</main>
-<script>document.querySelector('input').oninput=e=>{{const q=e.target.value.toLowerCase();
-document.querySelectorAll('.p').forEach(d=>d.hidden=!d.textContent.toLowerCase().includes(q))}}</script></html>"""
+<p>Actualizado el {generado:%d/%m/%Y a las %H:%M} (Madrid). Escribe en la casilla la cuota que veas en Bet365 y sale el color de la media. El número gris de la casilla es la cuota mínima para que compense.</p>
+<p>Media verde: 85 % o más y cuota de 1,20 o más. Amarilla: solo cumple una de las dos (con al menos un 75 %). Gris: el resto.</p>
+<input id=q type=search placeholder="Busca un equipo o jugador" aria-label="Busca un equipo o jugador">{''.join(cuerpo)}</main>
+<script>{JS}</script></html>"""

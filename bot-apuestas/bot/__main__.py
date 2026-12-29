@@ -60,9 +60,10 @@ SD_NBA = {"total": 18.9, "dif": 14.9, "equipo": 12.0}
 FICHAS = {}  # partido -> ficha completa
 
 
-def nueva_ficha(partido, liga, cuando, secciones, jugadores=()):
+def nueva_ficha(partido, liga, cuando, secciones, jugadores=(), cuotas=None):
+    """cuotas: {opcion: (cuota real, casa)}"""
     FICHAS[partido] = {"partido": partido, "liga": liga, "cuando": cuando.astimezone(MADRID),
-                       "secciones": secciones, "jugadores": list(jugadores)}
+                       "secciones": secciones, "jugadores": list(jugadores), "cuotas": cuotas or {}}
 
 
 ESPERADO = {}  # partido -> resumen de lo que se espera
@@ -146,7 +147,10 @@ def futbol(ahora, limite):
                             (LIGAS_ESPN.get(d, d), t), "fd", c))
         ESPERADO[f"{f['local']} - {f['visitante']}"] = ligas[d].esperado(f["local"], f["visitante"])
         nueva_ficha(f"{f['local']} - {f['visitante']}", "Futbol " + d, t,
-                    ficha.equipos_futbol(ligas[d], f["local"], f["visitante"]))
+                    ficha.equipos_futbol(ligas[d], f["local"], f["visitante"]), cuotas={
+                        texto(("goles", k), f["local"], f["visitante"]): (c, "Bet365")
+                        for m in [f["1x2"] or {}, f["goles25"] or {}] + [b for b, _ in f["mercados"]]
+                        for k, c in m.items()})
         propios.setdefault((LIGAS_ESPN.get(d), t), []).append((f["local"], f["visitante"]))
         for clave, p in ligas[d].opciones(f["local"], f["visitante"], P_LINEAS):
             out.append(pick("Futbol " + d, t, f"{f['local']} - {f['visitante']}",
@@ -230,7 +234,9 @@ def nba(ahora, limite):
         x, y = x - resta["home"], y - resta["away"]
         ESPERADO[f"{l} - {v}"] = f"puntos {x:.0f}-{y:.0f}"
         nueva_ficha(f"{l} - {v}", "NBA", g["fecha"], ficha.equipos_nba(l, v, p, x, y, SD_NBA),
-                    ficha.jugadores_nba(jug, l, v, fuera))
+                    ficha.jugadores_nba(jug, l, v, fuera), {
+                        "gana " + e: (g["cuotas"][k], "DraftKings") for k, e in (("1", l), ("2", v))
+                        if g["cuotas"]})
         for q in P_LINEAS:
             for quien, mu, sd, fam in (("", x + y, SD_NBA["total"], "puntos totales"),
                                        (" de " + l, x, SD_NBA["equipo"], "puntos equipo"),

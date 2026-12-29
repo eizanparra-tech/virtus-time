@@ -121,8 +121,10 @@ class Ficha(unittest.TestCase):
         self.assertEqual([_clase(p) for p in (.9, .85, .846, .84, .75, .74, .3)], list("aaammrr"))
 
     def test_html_escapa(self):
-        f = {"partido": "<b>A", "liga": "x", "cuando": D, "secciones": [("t", [("o", .5)])], "jugadores": [], "top": []}
+        f = {"partido": "<b>A", "liga": "x", "cuando": D, "secciones": [("t", [("o", .5)])], "jugadores": [], "top": [],
+             "cuotas": {"o": (1.5, "Bet365")}}
         self.assertNotIn("<b>A", html([f], D))
+        self.assertIn('value="1.50"', html([f], D))
 
 
 class Mercados(unittest.TestCase):
