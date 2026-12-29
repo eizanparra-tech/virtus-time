@@ -12,6 +12,17 @@ def sin_margen(cuotas):
     return {k: x / t for k, x in inv.items()}
 
 
+def bien_pagadas(mercados, consenso=0.65, cuota_min=1.40, cuota_max=1.65):
+    """[(clave, cuota Bet365, probabilidad)] donde Bet365 paga >= 1,40 algo que el conjunto
+    de las casas ve claro. Es la unica senal que mejoro el acierto a estas cuotas."""
+    out = []
+    for bet, media in mercados:
+        p = sin_margen(media)
+        out += [(k, c, p[k]) for k, c in bet.items()
+                if cuota_min <= c <= cuota_max and p[k] >= consenso]
+    return sorted(out, key=lambda x: -x[2])
+
+
 # Un pick es un dict con: deporte, partido, grupo, fuente, familia, opcion, p, cuota (o None)...
 
 def _compatibles(x, elegidos):

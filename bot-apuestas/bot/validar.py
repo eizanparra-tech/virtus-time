@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from .__main__ import CUOTA_MINIMA, P_LINEAS, P_MIN, RAIZ, suelo
 from .analisis_futbol import AnalisisLiga, acierta
 from .datos_futbol import historico
-from .seleccion import dificil, segura, simples
+from .seleccion import bien_pagadas, dificil, segura, simples
 
 DESDE = date(2025, 8, 1)
 
@@ -52,6 +52,13 @@ def main():
                                         for x in simples(v, c, suelo(c))])
     for n, f in (("Combinada segura", segura), ("Combinada dificil", dificil)):
         linea(n, [(c["p"], all(x["ok"] for x in c["patas"])) for v in dias.values() if (c := f(v))])
+    filas = [f for v in historico(os.path.join(RAIZ, "futbol")).values() for f in v]
+    bp = [(acierta(("goles", k), f), c) for f in filas
+          for k, c, _ in bien_pagadas(f["mercados"])[:1]]
+    if bp:
+        print(f"Bien pagadas (cuota 1.40-1.65): {len(bp)}, acierto {sum(o for o, _ in bp) / len(bp):.1%}, "
+              f"cuota media {sum(c for _, c in bp) / len(bp):.2f}, "
+              f"rentabilidad {sum(o * c for o, c in bp) / len(bp) - 1:+.1%}")
     con = [x for v in dias.values() for x in v if x["cuota"] and x["cuota"] >= 1.5]
     if con:
         print(f"Con cuota Bet365 >= 1.50 y modelo >= 60%: {len(con)}, acierto "

@@ -21,6 +21,20 @@ def _par(f, x):
         return None
 
 
+def _mercados(f):
+    """[(cuotas Bet365, cuotas medias de las casas)] con claves de analisis_futbol."""
+    grupos = [{"1": "H", "X": "D", "2": "A"}, {"+2.5": ">2.5", "-2.5": "<2.5"}]
+    try:
+        h = float(f["AHh"])
+    except (KeyError, TypeError, ValueError):
+        h = None
+    if h in (-1.5, 1.5):  # el resto de lineas pueden devolver la apuesta o repiten el 1X2
+        grupos.append({f"L handicap {h:+}": "AHH", f"V handicap {-h:+}": "AHA"})
+    pares = [[_cuotas(f, {k: casa + c for k, c in g.items()}) for casa in ("B365", "Avg")]
+             for g in grupos]
+    return [(a, b) for a, b in pares if a and b]
+
+
 def leer(ruta):
     """Filas con fecha, equipos, resultado (o None) y cuotas de Bet365."""
     with open(ruta, encoding="utf-8-sig", errors="replace", newline="") as fh:
@@ -35,6 +49,7 @@ def leer(ruta):
                 "local": f["HomeTeam"], "visitante": f["AwayTeam"],
                 "goles": (int(f["FTHG"]), int(f["FTAG"])) if jugado else None,
                 "S": _par(f, "S"), "ST": _par(f, "ST"), "C": _par(f, "C"), "Y": _par(f, "Y"),
+                "mercados": _mercados(f),
                 "1x2": _cuotas(f, {"1": "B365H", "X": "B365D", "2": "B365A"}),
                 "goles25": _cuotas(f, {"+2.5": "B365>2.5", "-2.5": "B365<2.5"}),
             }

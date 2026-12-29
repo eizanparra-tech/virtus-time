@@ -6,7 +6,7 @@ from bot.analisis_futbol import acierta, texto
 from bot.conteos import lineas, normal
 from bot.elo import EloBaloncesto, EloTenis, _a_cinco_sets
 from bot.futbol import MERCADOS, ModeloFutbol
-from bot.seleccion import segura, simples, sin_margen
+from bot.seleccion import bien_pagadas, segura, simples, sin_margen
 
 D = date(2026, 1, 1)
 LIGA = [(D + timedelta(i), *p) for i, p in enumerate(
@@ -69,6 +69,11 @@ class Elegir(unittest.TestCase):
     def test_simples(self):
         ps = [P("a", .66), P("a", .65, "y"), P("b", .64, "y"), P("c", .9, "z"), P("d", .63, "w", 1.3)]
         self.assertEqual([x["partido"] for x in simples(ps, 1.5, .6)], ["a", "b"])
+
+    def test_bien_pagadas(self):
+        m = [({"1": 1.45, "X": 4.6, "2": 7.0}, {"1": 1.40, "X": 4.8, "2": 7.6})]
+        self.assertEqual([x[:2] for x in bien_pagadas(m)], [("1", 1.45)])
+        self.assertEqual(bien_pagadas([({"1": 1.3, "2": 3.4}, {"1": 1.3, "2": 3.4})]), [])
 
     def test_un_pick_por_deporte(self):
         ps = [P(x, .66 - i / 1000, x) for i, x in enumerate("abcd")]

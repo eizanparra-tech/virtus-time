@@ -24,7 +24,13 @@ La primera ejecución descarga el histórico y tarda unos minutos.
 - **NBA:** ganador, puntos totales y por equipo, hándicap, y puntos, rebotes y asistencias por jugador.
 - **Tenis ATP/WTA:** ganador, ganar al menos un set y si se decide en dos sets.
 
-Todo sale de estadísticas. La cuota, si se conoce, solo se muestra y sirve para descartar lo que paga poco.
+Salvo la sección de cuota 1,40-1,65, todo sale de estadísticas. La cuota, si se conoce, solo se muestra y sirve para descartar lo que paga poco.
+
+## Cuota 1,40-1,65
+
+Apuestas de fútbol donde Bet365 paga de 1,40 a 1,65 y la media de las casas da al menos un 65 %. Es la única
+selección que usa cuotas para decidir. En 2.948 casos (2020-2026) acertó un 70-71 % con rentabilidad cercana a
+cero; el resto de apuestas a esas cuotas acertó un 62 %. El modelo propio no la mejoró.
 
 ## Límites
 

@@ -16,7 +16,7 @@ from .datos_futbol import historico, leer
 from .elo import EloBaloncesto, EloTenis, sets
 from .futbol import ModeloFutbol
 from .jugadores import FUTBOL, NBA, ModeloJugadores, limpiar
-from .seleccion import dificil, segura, simples
+from .seleccion import bien_pagadas, dificil, segura, simples
 
 RAIZ = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "datos")
 FD = "https://www.football-data.co.uk"
@@ -127,6 +127,10 @@ def futbol(ahora, limite):
         if d not in ligas:
             ligas[d] = AnalisisLiga(hist.get(d, []), date.today())
         q = {**(f["1x2"] or {}), **(f["goles25"] or {})}
+        for k, c, p in bien_pagadas(f["mercados"])[:1]:
+            out.append(pick("Futbol " + d, t, f"{f['local']} - {f['visitante']}",
+                            texto(("goles", k), f["local"], f["visitante"]), p, "bien pagada",
+                            (LIGAS_ESPN.get(d, d), t), "fd", c))
         for clave, p in ligas[d].opciones(f["local"], f["visitante"], P_LINEAS):
             out.append(pick("Futbol " + d, t, f"{f['local']} - {f['visitante']}",
                             texto(clave, f["local"], f["visitante"]), p, clave[0],
@@ -268,7 +272,7 @@ def main():
     for d in a.solo.split(","):
         ps, n = deportes[d](ahora, ahora + timedelta(a.dias))
         # El mismo mercado puede salir por varios minimos: se queda uno.
-        unicos = {(x["partido"], x["opcion"]): x for x in ps if x["p"] >= P_MIN}
+        unicos = {(x["partido"], x["opcion"], x["familia"] == "bien pagada"): x for x in ps if x["p"] >= P_MIN}
         print(f"{d}: {n} partidos, {len(unicos)} apuestas posibles analizadas")
         picks += unicos.values()
     if a.partido:
@@ -279,7 +283,15 @@ def main():
         return
     for dia in sorted({x["cuando"].date() for x in picks}):
         hoy = [x for x in picks if x["cuando"].date() == dia]
+        buenas = [x for x in hoy if x["familia"] == "bien pagada"]
+        hoy = [x for x in hoy if x["familia"] != "bien pagada"]
         print(f"\n=== {dia:%d/%m/%Y} ===")
+        print("CUOTA 1.40-1.65 EN BET365 (historico: acierta unas 7 de cada 10)")
+        for x in sorted(buenas, key=lambda x: -x["p"])[:a.max_dia]:
+            print(f"  {_linea(x)}  consenso {x['p']:.0%}")
+        if not buenas:
+            print("  Ninguna cumple: no apostar a esta cuota.")
+        print("SEGURAS, CUOTA BAJA")
         elegidos = simples([x for x in hoy if x["familia"] not in POCO_FIABLES],
                            a.cuota_minima, suelo(a.cuota_minima), a.max_dia)
         for x in elegidos:
