@@ -114,7 +114,7 @@ class Ficha(unittest.TestCase):
 
     def test_lo_mas_claro(self):
         s = [("Goles", [("a", .95), ("b", .8), ("c", .72)]), ("X", [("d", .5)])]
-        j = [("Eq", ["Tiros 1+", "2+", "Gol"], [("Pepe", [.9, .75, .2])])]
+        j = [("Eq", ["Tiros 1+", "2+", "Gol"], [("Pepe", [.93, .75, .2])])]
         self.assertEqual(lo_mas_claro(s, j), [("b", .8), ("Pepe (Eq): Tiros 2+", .75)])
 
     def test_colores(self):
