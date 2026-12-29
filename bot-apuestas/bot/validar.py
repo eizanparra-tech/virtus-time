@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from .__main__ import CUOTA_MINIMA, P_LINEAS, P_MIN, RAIZ, suelo
 from .analisis_futbol import AnalisisLiga, acierta
 from .datos_futbol import historico
-from .seleccion import bien_pagadas, dificil, segura, simples
+from .seleccion import bien_pagadas, dificil, mismo_partido, segura, simples
 
 DESDE = date(2025, 8, 1)
 
@@ -28,7 +28,7 @@ def liga(datos):
                 ok = acierta(k, f)
                 if ok is not None and p >= P_MIN:
                     out.append({"fecha": f["fecha"], "partido": (nombre, f["local"], f["visitante"]),
-                                "deporte": "Futbol", "grupo": nombre, "fuente": "fd", "familia": k[0], "p": p, "ok": ok,
+                                "deporte": "Futbol", "grupo": (nombre, f["fecha"]), "fuente": "fd", "familia": k[0], "p": p, "ok": ok,
                                 "cuota": q.get(k[1]) if k[0] == "goles" else None})
         d += timedelta(7)
     return out
@@ -52,6 +52,8 @@ def main():
                                         for x in simples(v, c, suelo(c))])
     for n, f in (("Combinada segura", segura), ("Combinada dificil", dificil)):
         linea(n, [(c["p"], all(x["ok"] for x in c["patas"])) for v in dias.values() if (c := f(v))])
+    linea("Dos cosas del mismo partido, cuota 1.30-1.50",
+          [(c["p"], all(x["ok"] for x in c["patas"])) for v in dias.values() for c in mismo_partido(v)])
     filas = [f for v in historico(os.path.join(RAIZ, "futbol")).values() for f in v]
     bp = [(acierta(("goles", k), f), c) for f in filas
           for k, c, _ in bien_pagadas(f["mercados"])[:1]]

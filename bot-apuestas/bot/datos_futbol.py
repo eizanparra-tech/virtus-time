@@ -11,7 +11,8 @@ def _cuotas(f, columnas):
         q = {k: float(f[c]) for k, c in columnas.items()}
     except (KeyError, TypeError, ValueError):
         return None
-    return q if min(q.values()) > 1 else None
+    # Descarta cuotas defectuosas: ninguna casa publica un mercado que sume menos del 97 %.
+    return q if min(q.values()) > 1 and sum(1 / c for c in q.values()) >= 0.97 else None
 
 
 def _par(f, x):

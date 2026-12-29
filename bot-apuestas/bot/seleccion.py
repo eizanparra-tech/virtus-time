@@ -78,3 +78,35 @@ def segura(picks):
 
 def dificil(picks):
     return combinada(picks, 0.75, 0.62, 5.0, 8)
+
+
+def mismo_partido(picks, cuota_min=1.30, cuota_max=1.50, maximo=3):
+    """Parejas de dos mercados distintos del mismo partido de futbol, una por partido.
+
+    Se multiplican las probabilidades: en 4,4 millones de parejas historicas el acierto
+    conjunto coincidio con el producto. De jugadores solo se comprobaron tiros con goles.
+    """
+    grupos = {}
+    for x in picks:
+        if x["deporte"] == "Futbol" and x["p"] >= 0.8 and _paga(x, 1.01):
+            grupos.setdefault(x["grupo"], []).append(x)
+    mejores = []
+    for v in grupos.values():
+        equipo = [x for x in v if x["fuente"] == "fd"]
+        jugador = [x for x in v if x["familia"] in ("jugador tiros", "jugador tiros a puerta")]
+        # Con varios partidos a la misma hora no se sabe de cual es el jugador.
+        if len({x["partido"] for x in equipo}) != 1 or len({x["partido"] for x in jugador}) > 1:
+            jugador = []
+        parejas = {}
+        for i, a in enumerate(equipo):
+            otros = equipo[i + 1:] + (jugador if a["familia"] == "goles" else [])
+            for b in otros:
+                p = a["p"] * b["p"]
+                if (a["familia"] != b["familia"] and 1 / cuota_max <= p <= 1 / cuota_min
+                        and (b in jugador or a["partido"] == b["partido"])):
+                    # A igualdad (redondeando), mejor la que lleva jugador.
+                    clave = (round(p, 2), b in jugador, p)
+                    if a["partido"] not in parejas or clave > parejas[a["partido"]][0]:
+                        parejas[a["partido"]] = (clave, {"patas": [a, b], "p": p})
+        mejores += parejas.values()
+    return [c for _, c in sorted(mejores, key=lambda z: z[0], reverse=True)[:maximo]]

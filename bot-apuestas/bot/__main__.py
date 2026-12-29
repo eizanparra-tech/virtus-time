@@ -16,7 +16,7 @@ from .datos_futbol import historico, leer
 from .elo import EloBaloncesto, EloTenis, sets
 from .futbol import ModeloFutbol
 from .jugadores import FUTBOL, NBA, ModeloJugadores, limpiar
-from .seleccion import bien_pagadas, dificil, segura, simples
+from .seleccion import bien_pagadas, dificil, mismo_partido, segura, simples
 
 RAIZ = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "datos")
 FD = "https://www.football-data.co.uk"
@@ -291,6 +291,14 @@ def main():
             print(f"  {_linea(x)}  consenso {x['p']:.0%}")
         if not buenas:
             print("  Ninguna cumple: no apostar a esta cuota.")
+        print("DOS COSAS DEL MISMO PARTIDO, CUOTA 1.30-1.50")
+        parejas = mismo_partido(hoy, maximo=a.max_dia)
+        for c in parejas:
+            x, y = c["patas"]
+            print(f"  {c['p']:.0%}  juega si pagan {1 / c['p']:.2f} o mas  {_linea(x)}  +  {y['opcion']}"
+                  + (f"  ({y['nota']})" if y["nota"] else ""))
+        if not parejas:
+            print("  Ninguna.")
         print("SEGURAS, CUOTA BAJA")
         elegidos = simples([x for x in hoy if x["familia"] not in POCO_FIABLES],
                            a.cuota_minima, suelo(a.cuota_minima), a.max_dia)

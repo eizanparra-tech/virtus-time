@@ -6,7 +6,7 @@ from bot.analisis_futbol import acierta, texto
 from bot.conteos import lineas, normal
 from bot.elo import EloBaloncesto, EloTenis, _a_cinco_sets
 from bot.futbol import MERCADOS, ModeloFutbol
-from bot.seleccion import bien_pagadas, segura, simples, sin_margen
+from bot.seleccion import bien_pagadas, mismo_partido, segura, simples, sin_margen
 
 D = date(2026, 1, 1)
 LIGA = [(D + timedelta(i), *p) for i, p in enumerate(
@@ -74,6 +74,15 @@ class Elegir(unittest.TestCase):
         m = [({"1": 1.45, "X": 4.6, "2": 7.0}, {"1": 1.40, "X": 4.8, "2": 7.6})]
         self.assertEqual([x[:2] for x in bien_pagadas(m)], [("1", 1.45)])
         self.assertEqual(bien_pagadas([({"1": 1.3, "2": 3.4}, {"1": 1.3, "2": 3.4})]), [])
+
+    def test_mismo_partido(self):
+        ps = [P("a", .88, "goles", grupo=1), P("a", .86, "C", grupo=1),
+              P("A.", .871, "jugador tiros", grupo=1, fuente="espn")]
+        c, = mismo_partido(ps)
+        self.assertEqual([x["familia"] for x in c["patas"]], ["goles", "jugador tiros"])
+        # Dos partidos a la misma hora: no se mezcla el jugador con ninguno
+        c, = mismo_partido(ps + [P("b", .9, "goles", grupo=1)])
+        self.assertEqual([x["familia"] for x in c["patas"]], ["goles", "C"])
 
     def test_un_pick_por_deporte(self):
         ps = [P(x, .66 - i / 1000, x) for i, x in enumerate("abcd")]
