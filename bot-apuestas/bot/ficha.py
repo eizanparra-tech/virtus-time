@@ -124,15 +124,15 @@ def lo_mas_claro(secciones, jugadores):
 
 
 def candidatas(f, maximo=3):
-    """Opciones del 85 % o mas, sin cuota conocida, con mas opciones de pagar 1,20.
+    """Opciones del 80 % o mas, sin cuota conocida, con mas opciones de pagar 1,20.
 
-    Son las mas cercanas al 85 %: cuanto mas segura es una apuesta, menos paga.
+    Son las mas cercanas al 80 %: cuanto mas segura es una apuesta, menos paga.
     """
-    bloques = f["secciones"] + [("Jugadores", [(o, p) for _, o, p in opciones_jugadores(f["jugadores"], 0.85)
+    bloques = f["secciones"] + [("Jugadores", [(o, p) for _, o, p in opciones_jugadores(f["jugadores"], 0.80)
                                                if "Falta" not in o])]
     mejores = []
     for _, filas in bloques:
-        buenas = [x for x in filas if x[1] >= 0.85 and x[0] not in f["cuotas"]]
+        buenas = [x for x in filas if x[1] >= 0.80 and x[0] not in f["cuotas"]]
         if buenas:
             mejores.append(min(buenas, key=lambda x: x[1]))
     return sorted(mejores, key=lambda x: x[1])[:maximo]
@@ -189,14 +189,14 @@ const leer=k=>{try{return localStorage.getItem(P+k)}catch(e){return null}},guard
 function pinta(li){const p=+li.dataset.p,e=li.querySelector('input'),q=num(e.value),L=e.parentNode,M=li.querySelector('.med');
 L.className=q===null?'z':q>=1.2?'a':q>=1.1?'m':'r';let c='r',t='Media: no';
 if(p<75){c='r'}else if(q===null){c='z';t='Media: falta cuota'}else{
-if(p>=85&&q>=1.2){c='a';t='Media: ideal'}else if(p>=85||q>=1.2){c='m';t='Media: regular'}
+if(p>=80&&q>=1.2){c='a';t='Media: ideal'}else if(p>=80||q>=1.2){c='m';t='Media: regular'}
 if(p/100*q<1&&c!=='r')t+=' (paga poco)'}M.className='med '+c;M.textContent=t}
 const todos=[...document.querySelectorAll('li')],por={};todos.forEach(l=>(por[l.dataset.k]??=[]).push(l));
 const $=i=>document.getElementById(i);
 function perfectos(){const v=new Set(),t=$('tp');t.replaceChildren();todos.forEach(l=>{const k=l.dataset.k;
 if(v.has(k)||!l.querySelector('.med').classList.contains('a'))return;v.add(k);const r=t.insertRow();
 const b=document.createElement('button');b.type='button';b.textContent=l.dataset.m;const c=r.insertCell();c.append(b,document.createElement('br'),l.dataset.h);
-r.insertCell().textContent=l.dataset.o;r.insertCell().textContent=l.dataset.p+'%';r.insertCell().textContent=num(l.querySelector('input').value).toFixed(2).replace('.',',');
+r.insertCell().textContent=l.dataset.o;r.insertCell().textContent=l.dataset.p+'%';const q=num(l.querySelector('input').value);r.insertCell().textContent=q.toFixed(2).replace('.',',')+(l.dataset.p/100*q<1?' (paga poco)':'');
 r.onclick=()=>{ver(false);$('q').value='';$('q').oninput({target:$('q')});const d=[...document.querySelectorAll('.p')].find(d=>d.dataset.m===l.dataset.m);d.open=true;
 const o=[...d.querySelectorAll('li')].find(x=>x.dataset.k===k);if(o){o.closest('details').open=true;o.scrollIntoView({block:'center'})}else d.scrollIntoView()}});
 $('n').textContent=v.size;t.closest('.x').hidden=!v.size;$('nada').hidden=!!v.size}
@@ -255,11 +255,11 @@ def html(fichas, generado):
     return f"""<!DOCTYPE html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Fichas de partidos</title><style>{CSS}</style><main><h1>Fichas de partidos</h1>
 <p>Actualizado el {generado:%d/%m/%Y a las %H:%M} (Madrid). Escribe en la casilla la cuota que veas en Bet365 y sale el color de la media. El número gris de la casilla es la cuota mínima para que compense.</p>
-<p>Media verde: 85 % o más y cuota de 1,20 o más. Amarilla: solo cumple una de las dos (con al menos un 75 %). Gris: el resto.</p>
+<p>Media verde: 80 % o más y cuota de 1,20 o más. Amarilla: solo cumple una de las dos (con al menos un 75 %). Gris: el resto.</p>
 <button id=bp type=button aria-expanded=false>Casos perfectos (<span id=n>0</span>)</button>
-<section id=per hidden><h2>Casos perfectos</h2><p>85 % o más y cuota de 1,20 o más. Toca una fila para abrir su partido.</p>
+<section id=per hidden><h2>Casos perfectos</h2><p>80 % o más y cuota de 1,20 o más. Toca una fila para abrir su partido. «Paga poco»: a esa cuota se pierde dinero a la larga.</p>
 <div class=x><table><thead><tr><th>Partido</th><th>Apuesta</th><th>Prob.</th><th>Cuota</th></tr></thead><tbody id=tp></tbody></table></div>
 <p id=nada>Ahora mismo no hay ninguno con las cuotas que están puestas. Rellena las de abajo y aparecerán aquí.</p>
-<h2>Les falta la cuota</h2><p>Ya tienen un 85 % o más. Si Bet365 paga 1,20 o más, suben a la tabla.</p>{''.join(faltan)}</section>
+<h2>Les falta la cuota</h2><p>Ya tienen un 80 % o más. Si Bet365 paga 1,20 o más, suben a la tabla.</p>{''.join(faltan)}</section>
 <div id=fichas><input id=q type=search placeholder="Busca un equipo o jugador" aria-label="Busca un equipo o jugador">{''.join(cuerpo)}</div></main>
 <script>{JS}</script></html>"""
