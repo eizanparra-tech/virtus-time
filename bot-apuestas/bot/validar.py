@@ -8,7 +8,7 @@ from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from datetime import date, timedelta
 
-from .__main__ import P_LINEAS, P_MIN, RAIZ
+from .__main__ import CUOTA_MINIMA, P_LINEAS, P_MIN, RAIZ, suelo
 from .analisis_futbol import AnalisisLiga, acierta
 from .datos_futbol import historico
 from .seleccion import dificil, segura, simples
@@ -47,9 +47,9 @@ def main():
         if xs:
             print(f"{nombre}: {len(xs)}, previsto {sum(p for p, _ in xs) / len(xs):.1%}, "
                   f"acierto real {sum(ok for _, ok in xs) / len(xs):.1%}")
-    for c in (1.5, 1.25):
+    for c in (CUOTA_MINIMA, 1.25, 1.5):
         linea(f"Simples cuota >= {c}", [(x["p"], x["ok"]) for v in dias.values()
-                                        for x in simples(v, c, P_MIN)])
+                                        for x in simples(v, c, suelo(c))])
     for n, f in (("Combinada segura", segura), ("Combinada dificil", dificil)):
         linea(n, [(c["p"], all(x["ok"] for x in c["patas"])) for v in dias.values() if (c := f(v))])
     con = [x for v in dias.values() for x in v if x["cuota"] and x["cuota"] >= 1.5]

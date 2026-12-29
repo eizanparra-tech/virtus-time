@@ -5,7 +5,9 @@ Independiente de la app Virtus Time: solo comparte repositorio.
 ```bash
 cd bot-apuestas
 pip install -r requirements.txt
-python -m bot                      # picks y combinadas de hoy y mañana
+python -m bot                      # hasta 3 apuestas seguras al día, próximas 48 h
+python -m bot --combinadas         # añade una combinada segura y otra difícil
+python -m bot --cuota-minima 1.5   # más cuota, más fallos
 python -m bot --partido arsenal    # TODOS los mercados de un partido
 python -m bot --solo tenis --dias 7
 python -m bot.validar              # examen con el histórico de fútbol

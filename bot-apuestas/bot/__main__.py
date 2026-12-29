@@ -1,4 +1,4 @@
-"""python -m bot [--dias 2] [--partido arsenal] [--cuota-minima 1.5] [--solo futbol,nba,tenis]"""
+"""python -m bot [--dias 2] [--partido arsenal] [--cuota-minima 1.15] [--combinadas] [--solo ...]"""
 import argparse
 import json
 import os
@@ -50,8 +50,15 @@ def bajar(tareas):
 LIGAS_ESPN = {"E0": "eng.1", "SP1": "esp.1", "D1": "ger.1", "I1": "ita.1", "F1": "fra.1"}
 P_LINEAS = (0.6, 0.65, 0.7, 0.75, 0.8, 0.85)
 P_MIN = 0.6
+CUOTA_MINIMA = 1.15  # equivale a un 87 % de probabilidad; fallo historico inferior al 20 %
+POCO_FIABLES = {"jugador faltas"}  # en la zona alta acertaba 8 puntos menos de lo previsto
 # Desviacion tipica de los puntos NBA fuera de muestra
 SD_NBA = {"total": 18.9, "dif": 14.9, "equipo": 12.0}
+
+
+def suelo(cuota_minima):
+    """Probabilidad minima: como mucho 5 puntos por debajo de la que permite esa cuota."""
+    return max(P_MIN, 1 / cuota_minima - 0.05)
 
 
 def pick(deporte, cuando, partido, opcion, p, familia, grupo, fuente, cuota=None, nota=""):
@@ -244,14 +251,16 @@ def _linea(x):
 
 def main():
     ap = argparse.ArgumentParser(prog="python -m bot")
-    ap.add_argument("--cuota-minima", type=float, default=1.5)
-    ap.add_argument("--max-dia", type=int, default=3)
+    ap.add_argument("--cuota-minima", type=float, default=CUOTA_MINIMA,
+                    help="mas alta = mas fallos (1.5 falla 1 de cada 3)")
+    ap.add_argument("--max-dia", type=int, default=3, help="como maximo; no se rellena")
+    ap.add_argument("--combinadas", action="store_true")
     ap.add_argument("--dias", type=int, default=2)
     ap.add_argument("--partido", help="muestra TODOS los mercados de los partidos con ese texto")
     ap.add_argument("--solo", default="futbol,nba,tenis")
     a = ap.parse_args()
-    if not 1.25 <= a.cuota_minima < 1 / P_MIN:
-        ap.error("--cuota-minima debe estar entre 1.25 y 1.66")
+    if not 1.1 <= a.cuota_minima < 1 / P_MIN:
+        ap.error("--cuota-minima debe estar entre 1.10 y 1.66")
     deportes = {"futbol": futbol, "nba": nba, "tenis": tenis}
     if set(a.solo.split(",")) - set(deportes):
         ap.error("--solo admite futbol, nba y tenis")
@@ -271,11 +280,14 @@ def main():
     for dia in sorted({x["cuando"].date() for x in picks}):
         hoy = [x for x in picks if x["cuando"].date() == dia]
         print(f"\n=== {dia:%d/%m/%Y} ===")
-        for titulo, cuota in ((f"CUOTA {a.cuota_minima:.2f} O MAS", a.cuota_minima),
-                              ("MAS SEGURAS, CUOTA 1.25 O MAS", 1.25)):
-            print(titulo)
-            for x in simples(hoy, cuota, P_MIN, a.max_dia):
-                print(f"  {x['p']:.0%}  juega si pagan {1 / x['p']:.2f} o mas  {_linea(x)}")
+        elegidos = simples([x for x in hoy if x["familia"] not in POCO_FIABLES],
+                           a.cuota_minima, suelo(a.cuota_minima), a.max_dia)
+        for x in elegidos:
+            print(f"  {x['p']:.0%}  juega si pagan {1 / x['p']:.2f} o mas  {_linea(x)}")
+        if not elegidos:
+            print("  Nada lo bastante seguro: no apostar.")
+        if not a.combinadas:
+            continue
         for titulo, c in (("COMBINADA SEGURA", segura(hoy)), ("COMBINADA DIFICIL", dificil(hoy))):
             if c:
                 print(f"{titulo}: {c['p']:.0%}  juega si pagan {1 / c['p']:.2f} o mas")
