@@ -174,10 +174,10 @@ h2{font-size:1.15rem;margin:18px 0 4px}h3 small{font-weight:400;color:var(--s)}
 details{border:1px solid var(--l);border-radius:8px;background:var(--c);margin:8px 0}summary{cursor:pointer;padding:12px;font-weight:600}
 summary small{display:block;font-weight:400;color:var(--s)}details details{margin:8px}details details summary{padding:10px 12px}
 ul{list-style:none;margin:0;padding:0 12px 10px}li{padding:9px 0;border-top:1px solid var(--l)}
-.v{display:grid;grid-template-columns:58px 1fr 1fr;gap:8px;margin-top:6px;align-items:stretch}
+.v{display:grid;grid-template-columns:54px 62px 88px 1fr;gap:6px;margin-top:6px;align-items:stretch}
 .v>*{border-radius:6px;padding:7px 6px;text-align:center;font-weight:600;font-size:.92rem;font-variant-numeric:tabular-nums;min-width:0}
-.v label{display:flex;gap:5px;align-items:center;justify-content:center;font-weight:400;font-size:.8rem}
-.v input{width:58px;font:600 1rem system-ui,sans-serif;text-align:center;border:1px solid var(--s);border-radius:5px;background:var(--c);color:var(--t);padding:3px}
+.v label,.min{display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;font-weight:400;font-size:.78rem}.min{color:var(--s)}.min strong{font-size:1rem;color:var(--t)}
+.v input{width:64px;font:600 1rem system-ui,sans-serif;text-align:center;border:1px solid var(--s);border-radius:5px;background:var(--c);color:var(--t);padding:3px}
 .v>b{display:grid;place-items:center}
 td b{padding:1px 7px;border-radius:5px;font-weight:600}
 .a{background:var(--b);color:var(--a)}.m{background:var(--n);color:var(--m)}.r{background:var(--g);color:var(--s)}.z{border:1px dashed var(--l);color:var(--s)}td .r{background:none}
@@ -220,8 +220,9 @@ def _opcion(f, o, p):
     nombre = escape(_tildes(o))
     return (f'<li data-k="{escape(clave)}" data-p="{round(p * 100)}" data-m="{escape(f["partido"])}" '
             f'data-h="{f["cuando"]:%d/%m %H:%M}" data-o="{nombre}">{nombre}<div class=v><b class={_clase(p)}>{p:.0%}</b>'
+            f'<span class=min>mínimo<strong>{f"{1 / max(p, 0.001):.2f}".replace(".", ",")}</strong></span>'
             f'<label>{casa}<input inputmode=decimal aria-label="Cuota de {nombre}" '
-            f'placeholder="{1 / max(p, 0.001):.2f}" value="{f"{cuota:.2f}" if cuota else ""}"></label>'
+            f'value="{f"{cuota:.2f}".replace(".", ",") if cuota else ""}"></label>'
             f"<b class=med></b></div></li>")
 
 
@@ -254,7 +255,7 @@ def html(fichas, generado):
         cuerpo.append("".join(h) + "</details>")
     return f"""<!DOCTYPE html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Fichas de partidos</title><style>{CSS}</style><main><h1>Fichas de partidos</h1>
-<p>Actualizado el {generado:%d/%m/%Y a las %H:%M} (Madrid). Escribe en la casilla la cuota que veas en Bet365 y sale el color de la media. El número gris de la casilla es la cuota mínima para que compense.</p>
+<p>Actualizado el {generado:%d/%m/%Y a las %H:%M} (Madrid). Escribe en la casilla la cuota que veas en Bet365 y sale el color de la media. «Mínimo» es la cuota a partir de la cual compensa: la calcula el bot, no es de Bet365.</p>
 <p>Media verde: 80 % o más y cuota de 1,20 o más. Amarilla: solo cumple una de las dos (con al menos un 75 %). Gris: el resto.</p>
 <button id=bp type=button aria-expanded=false>Casos perfectos (<span id=n>0</span>)</button>
 <section id=per hidden><h2>Casos perfectos</h2><p>80 % o más y cuota de 1,20 o más. Toca una fila para abrir su partido. «Paga poco»: a esa cuota se pierde dinero a la larga.</p>
