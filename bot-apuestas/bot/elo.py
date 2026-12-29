@@ -81,8 +81,23 @@ class EloTenis:
 
 def _a_cinco_sets(p3):
     """Pasa la probabilidad al mejor de 3 a la equivalente al mejor de 5."""
+    s = prob_set(p3)
+    return s ** 3 * (10 - 15 * s + 6 * s * s)
+
+
+def prob_set(p, al_mejor_de=3):
+    """Probabilidad de ganar un set que corresponde a ganar el partido con probabilidad p."""
     lo, hi = 0.0, 1.0
     for _ in range(40):
         s = (lo + hi) / 2
-        lo, hi = (s, hi) if s * s * (3 - 2 * s) < p3 else (lo, s)
-    return s ** 3 * (10 - 15 * s + 6 * s * s)
+        gana = s * s * (3 - 2 * s) if al_mejor_de == 3 else s ** 3 * (10 - 15 * s + 6 * s * s)
+        lo, hi = (s, hi) if gana < p else (lo, s)
+    return s
+
+
+def sets(p, irregularidad=0.06):
+    """Mercados de sets al mejor de 3. `irregularidad` recoge los dias buenos y malos:
+    en la realidad hay mas 2-0 de los que saldrian con sets independientes."""
+    s = prob_set(p)
+    return {"a": 1 - (1 - s) ** 2 - irregularidad, "b": 1 - s ** 2 - irregularidad,
+            "dos": s ** 2 + (1 - s) ** 2 + 2 * irregularidad}

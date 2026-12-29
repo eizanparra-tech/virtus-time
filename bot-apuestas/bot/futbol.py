@@ -63,7 +63,8 @@ class ModeloFutbol:
             a, b = max(a + aj, 0.1), max(b - aj, 0.1)
         return a * ataque_local, b * ataque_visitante
 
-    def predecir(self, local, visitante, **bajas):
+    def matriz(self, local, visitante, **bajas):
+        """matriz[i, j] = probabilidad de que el partido acabe i-j."""
         a, b = self.goles_esperados(local, visitante, **bajas)
         g = np.arange(MAX_GOLES + 1)
         fact = np.array([math.factorial(x) for x in g], float)
@@ -73,11 +74,32 @@ class ModeloFutbol:
         m[0, 1] *= 1 + a * r
         m[1, 0] *= 1 + b * r
         m[1, 1] *= 1 - r
-        m /= m.sum()
-        s = g[:, None] + g[None, :]
-        p1, px, p2 = np.tril(m, -1).sum(), np.trace(m), np.triu(m, 1).sum()
-        o25 = m[s > 2].sum()
-        return {k: float(x) for k, x in {
-            "1": p1, "X": px, "2": p2, "1X": p1 + px, "X2": px + p2, "12": p1 + p2,
-            "+2.5": o25, "-2.5": 1 - o25,
-            "ambos_marcan": m[1:, 1:].sum()}.items()}
+        return m / m.sum()
+
+    def predecir(self, local, visitante, **bajas):
+        m = self.matriz(local, visitante, **bajas)
+        return {k: float(m[mask].sum()) for k, mask in MERCADOS.items()}
+
+
+def _mercados():
+    """{clave: marcadores con los que se gana}. L y V se cambian luego por los equipos."""
+    h, a = np.indices((MAX_GOLES + 1, MAX_GOLES + 1))
+    t, d = h + a, h - a
+    r = {"1": d > 0, "X": d == 0, "2": d < 0, "1X": d >= 0, "X2": d <= 0, "12": d != 0,
+         "ambos_marcan": (h > 0) & (a > 0), "no_ambos_marcan": (h == 0) | (a == 0),
+         "goles 1-3": (t >= 1) & (t <= 3), "goles 2-4": (t >= 2) & (t <= 4)}
+    for x in (0.5, 1.5, 2.5, 3.5, 4.5, 5.5):
+        r[f"+{x}"], r[f"-{x}"] = t > x, t < x
+    for q, g, dif in (("L", h, d), ("V", a, -d)):
+        for x in (0.5, 1.5, 2.5):
+            r[f"{q} marca +{x}"], r[f"{q} marca -{x}"] = g > x, g < x
+        for x in (-2.5, -1.5, 1.5, 2.5):
+            r[f"{q} handicap {x:+}"] = dif + x > 0
+        r[f"{q} gana por 1 o 2"] = (dif == 1) | (dif == 2)
+    # Crear apuesta: conjunta exacta, porque las dos partes dependen entre si.
+    for q, no_pierde in (("1X", d >= 0), ("X2", d <= 0)):
+        r[f"{q} y +1.5"], r[f"{q} y -4.5"] = no_pierde & (t > 1.5), no_pierde & (t < 4.5)
+    return r
+
+
+MERCADOS = _mercados()

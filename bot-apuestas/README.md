@@ -5,27 +5,30 @@ Independiente de la app Virtus Time: solo comparte repositorio.
 ```bash
 cd bot-apuestas
 pip install -r requirements.txt
-python -m bot                  # hasta 3 picks al día, cuota >= 1,50, probabilidad >= 60 %
-                               # si no hay, baja a cuota >= 1,25 con probabilidad >= 70 %
-python -m bot --cuota-minima 1.1 --minimo 0.8   # más acierto, menos cuota
-python -m bot.validar          # examen con cuotas históricas de Bet365
+python -m bot                      # picks y combinadas de hoy y mañana
+python -m bot --partido arsenal    # TODOS los mercados de un partido
+python -m bot --solo tenis --dias 7
+python -m bot.validar              # examen con el histórico de fútbol
 python -m unittest tests.test_bot
 ```
 
-## Qué hace cada deporte
+La primera ejecución descarga el histórico y tarda unos minutos.
 
-| | Datos | Probabilidad |
-|---|---|---|
-| Fútbol (22 ligas europeas) | football-data.co.uk, cuotas de Bet365 | La de la cuota sin margen; el modelo de goles propio se muestra como contraste |
-| NBA | ESPN, cuotas de DraftKings | Media entre Elo propio y cuota; resta si es baja el máximo anotador |
-| Tenis ATP/WTA | ESPN, sin cuotas | Elo con superficie aproximada por calendario y duelos directos |
+## Qué analiza
 
-En fútbol manda la cuota porque en 8.065 partidos el modelo propio no la mejoró, ni solo ni mezclado.
+- **Fútbol, 22 ligas europeas:** ganador, doble oportunidad, goles totales y por equipo, hándicaps, margen
+  de victoria, ambos marcan, combinaciones del mismo partido, córners, tiros, tiros a puerta y amarillas.
+- **Jugadores de fútbol (Inglaterra, España, Alemania, Italia y Francia, primera división):** tiros, tiros a puerta y faltas.
+- **NBA:** ganador, puntos totales y por equipo, hándicap, y puntos, rebotes y asistencias por jugador.
+- **Tenis ATP/WTA:** ganador, ganar al menos un set y si se decide en dos sets.
+
+Todo sale de estadísticas. La cuota, si se conoce, solo se muestra y sirve para descartar lo que paga poco.
 
 ## Límites
 
-- Ninguna estrategia probada demostró ganar dinero: los resultados caben en el margen de error o son negativos.
-- Fútbol: no hay estadísticas ni bajas por jugador (requiere una clave de API-Football).
-- NBA: ni la mezcla con la cuota ni el ajuste por bajas están validados; no hay histórico de cuotas.
-- La cuota de NBA no es de Bet365: hay que comprobarla allí.
-- La escala de NBA se ajustó con todo el histórico, así que no tiene examen independiente.
+- El mínimo que se muestra (1 / probabilidad) es el punto de equilibrio. Si la casa paga menos, no compensa.
+- No hay cuotas de córners, tiros, tarjetas, jugadores ni tenis: se miran a mano en Bet365.
+- Las líneas del bot pueden no existir en Bet365.
+- Se excluyen "menos de 2,5 goles o menos" y "menos de X tiros": en el histórico salían menos de lo previsto.
+- El ajuste NBA por la baja del máximo anotador es una regla sin validar.
+- La superficie de tenis se deduce de la fecha. No hay lesiones de fútbol ni de tenis.

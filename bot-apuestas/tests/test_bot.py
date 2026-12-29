@@ -2,10 +2,11 @@ import random
 import unittest
 from datetime import date, timedelta
 
-from bot.combinadas import combinar, mejores_del_dia
+from bot.analisis_futbol import acierta, texto
+from bot.conteos import lineas, normal
 from bot.elo import EloBaloncesto, EloTenis, _a_cinco_sets
-from bot.futbol import ModeloFutbol
-from bot.seleccion import sin_margen
+from bot.futbol import MERCADOS, ModeloFutbol
+from bot.seleccion import segura, simples, sin_margen
 
 D = date(2026, 1, 1)
 LIGA = [(D + timedelta(i), *p) for i, p in enumerate(
@@ -59,20 +60,50 @@ class Seleccion(unittest.TestCase):
             sin_margen({"1": 2.0, "X": 3.5})
 
 
-class Combinadas(unittest.TestCase):
-    def test_no_repite_partido_y_multiplica(self):
-        ps = [{"partido": x, "p": .8, "cuota": 1.2} for x in ("a", "a", "b")]
-        cs = combinar(ps)
-        self.assertTrue(cs)
-        for c in cs:
-            self.assertEqual(len({x["partido"] for x in c["patas"]}), len(c["patas"]))
-            self.assertAlmostEqual(c["p"], .64)
-            self.assertAlmostEqual(c["cuota"], 1.44)
+def P(partido, p, familia="x", cuota=None, grupo=None, fuente="fd", deporte="Futbol"):
+    return {"deporte": deporte, "partido": partido, "p": p, "familia": familia, "cuota": cuota,
+            "grupo": grupo or partido, "fuente": fuente}
 
-    def test_maximo_diario_y_cuota_minima(self):
-        ps = [{"partido": x, "p": p, "cuota": 1.2} for x, p in (("a", .6), ("a", .9), ("b", .7), ("c", .8))]
-        self.assertEqual([x["p"] for x in mejores_del_dia(ps, 2)], [.9, .8])
-        self.assertEqual(combinar(ps, patas=(2,), cuota_min=1.5), [])
+
+class Elegir(unittest.TestCase):
+    def test_simples(self):
+        ps = [P("a", .66), P("a", .65, "y"), P("b", .64, "y"), P("c", .9, "z"), P("d", .63, "w", 1.3)]
+        self.assertEqual([x["partido"] for x in simples(ps, 1.5, .6)], ["a", "b"])
+
+    def test_un_pick_por_deporte(self):
+        ps = [P(x, .66 - i / 1000, x) for i, x in enumerate("abcd")]
+        ps.append(P("t", .61, "t", deporte="Tenis"))
+        self.assertIn("t", [x["partido"] for x in simples(ps, 1.5, .6)])
+
+    def test_combinada_sin_repetir_partido(self):
+        c = segura([P("a", .85), P("a", .84, "y"), P("b", .83, "y"), P("c", .82, "z")])
+        self.assertEqual([x["partido"] for x in c["patas"]], ["a", "b", "c"])
+        self.assertAlmostEqual(c["p"], .85 * .83 * .82)
+
+    def test_mismo_partido_con_nombres_distintos(self):
+        ps = [P("Ath Bilbao - Betis", .66, grupo=1), P("Athletic - Real Betis", .65, "y", grupo=1, fuente="espn")]
+        self.assertEqual(len(simples(ps, 1.5, .6)), 1)
+
+
+class Mercados(unittest.TestCase):
+    def test_marcador(self):
+        f = {"goles": (2, 0), "C": (7, 2), "Y": None}
+        for k, ok in (("L gana por 1 o 2", True), ("L handicap -1.5", True), ("L handicap -2.5", False),
+                      ("+0.5", True), ("-4.5", True), ("V handicap +1.5", False), ("ambos_marcan", False)):
+            self.assertEqual(acierta(("goles", k), f), ok, k)
+        self.assertTrue(acierta(("C", "T", "+", 8.5), f))
+        self.assertIsNone(acierta(("Y", "T", "+", 2.5), f))
+
+    def test_textos(self):
+        self.assertEqual(texto(("goles", "L gana por 1 o 2"), "Atleti", "B"), "Atleti gana por 1 o 2 goles")
+        self.assertEqual(texto(("C", "V", "-", 6.5), "A", "B"), "menos de 6,5 corners de B")
+        for k in MERCADOS:
+            self.assertTrue(texto(("goles", k), "A", "B"))
+
+    def test_lineas(self):
+        for q in (.6, .8):
+            for _, _, p in lineas(9.5, 1.2, q) + normal(220, 19, q):
+                self.assertGreaterEqual(p, q)
 
 
 if __name__ == "__main__":

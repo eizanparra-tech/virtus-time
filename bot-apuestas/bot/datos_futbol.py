@@ -14,6 +14,13 @@ def _cuotas(f, columnas):
     return q if min(q.values()) > 1 else None
 
 
+def _par(f, x):
+    try:
+        return float(f["H" + x]), float(f["A" + x])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def leer(ruta):
     """Filas con fecha, equipos, resultado (o None) y cuotas de Bet365."""
     with open(ruta, encoding="utf-8-sig", errors="replace", newline="") as fh:
@@ -27,6 +34,7 @@ def leer(ruta):
                 "fecha": datetime.strptime(f["Date"], f"%d/%m/{anio}").date(),
                 "local": f["HomeTeam"], "visitante": f["AwayTeam"],
                 "goles": (int(f["FTHG"]), int(f["FTAG"])) if jugado else None,
+                "S": _par(f, "S"), "ST": _par(f, "ST"), "C": _par(f, "C"), "Y": _par(f, "Y"),
                 "1x2": _cuotas(f, {"1": "B365H", "X": "B365D", "2": "B365A"}),
                 "goles25": _cuotas(f, {"+2.5": "B365>2.5", "-2.5": "B365<2.5"}),
             }
@@ -41,7 +49,3 @@ def historico(carpeta):
     for v in ligas.values():
         v.sort(key=lambda f: f["fecha"])
     return dict(ligas)
-
-
-def como_partidos(filas):
-    return [(f["fecha"], f["local"], f["visitante"], *f["goles"]) for f in filas]

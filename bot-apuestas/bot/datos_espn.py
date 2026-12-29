@@ -41,6 +41,7 @@ def nba(rutas):
                         for a in g["leaders"]:
                             anotadores[a["athlete"]["displayName"]] = (s, float(a["value"]))
             vistos[ev["id"]] = {
+                "id": ev["id"],
                 "fecha": _fecha(ev["date"]), "temporada": ev["season"]["year"],
                 "tipo": ev["season"]["type"],
                 "local": e["home"]["team"]["displayName"],
@@ -51,6 +52,35 @@ def nba(rutas):
                 "previo": estado["state"] == "pre",
                 "cuotas": q if all(q.values()) else None, "anotadores": anotadores}
     return sorted(vistos.values(), key=lambda p: p["fecha"])
+
+
+def futbol(rutas):
+    """[(id, fecha, terminado, previo, local, visitante)]"""
+    vistos = {}
+    for r in rutas:
+        for ev in _json(r).get("events", []):
+            t = ev["status"]["type"]
+            e = {x["homeAway"]: x["team"]["displayName"] for x in ev["competitions"][0]["competitors"]}
+            vistos[ev["id"]] = (ev["id"], _fecha(ev["date"]), bool(t.get("completed")),
+                                t["state"] == "pre", e["home"], e["away"])
+    return sorted(vistos.values(), key=lambda x: x[1])
+
+
+def jugadores(resumen):
+    """Reduce el resumen de un partido a [{'eq', 'j': [(id, nombre, titular, {stat: valor})]}]."""
+    if resumen.get("rosters"):
+        return [{"eq": r["team"]["displayName"],
+                 "j": [(p["athlete"]["id"], p["athlete"]["displayName"], p.get("starter"),
+                        {s["name"]: s.get("value") for s in p.get("stats", [])})
+                       for p in r.get("roster", [])]} for r in resumen["rosters"]]
+    out = []
+    for t in resumen.get("boxscore", {}).get("players", []):
+        if t.get("statistics"):
+            s = t["statistics"][0]
+            out.append({"eq": t["team"]["displayName"],
+                        "j": [(a["athlete"]["id"], a["athlete"]["displayName"], a.get("starter"),
+                               dict(zip(s["names"], a["stats"]))) for a in s["athletes"] if a.get("stats")]})
+    return out
 
 
 def bajas_nba(ruta):
@@ -87,5 +117,7 @@ def tenis(rutas):
                         "sets": c.get("format", {}).get("regulation", {}).get("periods", 3),
                         "ganador": nombres[gana.index(True)]
                         if t.get("completed") and sum(gana) == 1 else None,
+                        "parciales": [sum(z.get("winner") is True for z in j.get("linescores", []))
+                                      for j in js],
                         "previo": t["state"] == "pre"}
     return sorted(vistos.values(), key=lambda p: p["fecha"])
