@@ -118,7 +118,7 @@ class Ficha(unittest.TestCase):
         self.assertEqual(lo_mas_claro(s, j), [("b", .8), ("Pepe (Eq): Tiros 2+", .75)])
 
     def test_colores(self):
-        self.assertEqual([_clase(p) for p in (.9, .80, .796, .79, .75, .74, .3)], list("aaammrr"))
+        self.assertEqual([_clase(p) for p in (.9, .85, .846, .84, .75, .74, .3)], list("aaammrr"))
 
     def test_html_escapa(self):
         f = {"partido": "<b>A", "liga": "x", "cuando": D, "secciones": [("t", [("o", .5)])], "jugadores": [], "top": []}

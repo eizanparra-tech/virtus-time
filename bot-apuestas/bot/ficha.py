@@ -94,10 +94,10 @@ def equipos_nba(l, v, p, x, y, sd):
 
 
 def lo_mas_claro(secciones, jugadores):
-    """La mejor opcion de cada apartado (70-84 %) y los dos jugadores con mas opciones."""
+    """La mejor opcion de cada apartado (70-90 %) y los dos jugadores con mas opciones."""
     out = []
     for _, filas in secciones:
-        buenas = [f for f in filas if 0.70 <= f[1] <= 0.84]
+        buenas = [f for f in filas if 0.70 <= f[1] <= 0.90]
         if buenas:
             out.append(max(buenas, key=lambda f: f[1]))
     js = []
@@ -110,7 +110,7 @@ def lo_mas_claro(secciones, jugadores):
                     c = f"{base} {c}"
                 elif c[-1] == "+" and " " in c:
                     base = c.rsplit(" ", 1)[0]
-                if p is not None and 0.70 <= p <= 0.84 and "Falta" not in c:
+                if p is not None and 0.70 <= p <= 0.90 and "Falta" not in c:
                     suyas.append((f"{nombre} ({eq}): {c}", p))
             if suyas:
                 js.append(max(suyas, key=lambda f: f[1]))
@@ -155,7 +155,7 @@ th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:
 
 def _clase(p):
     p = round(p, 2)  # el color coincide con el porcentaje que se lee
-    return "a" if p >= 0.80 else "m" if p >= 0.75 else "r"
+    return "a" if p >= 0.85 else "m" if p >= 0.75 else "r"
 
 
 def html(fichas, generado):
@@ -186,7 +186,7 @@ def html(fichas, generado):
         cuerpo.append("".join(h) + "</details>")
     return f"""<!DOCTYPE html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Fichas de partidos</title><style>{CSS}</style><main><h1>Fichas de partidos</h1>
-<p>Actualizado el {generado:%d/%m/%Y a las %H:%M} (Madrid). Junto a cada probabilidad va la cuota mínima para que compense. Si pagan menos, déjala. Verde: 80 % o más. Amarillo: de 75 a 79 %. Gris: menos de 75 %.</p>
+<p>Actualizado el {generado:%d/%m/%Y a las %H:%M} (Madrid). Junto a cada probabilidad va la cuota mínima para que compense. Si pagan menos, déjala. Verde: 85 % o más. Amarillo: de 75 a 84 %. Gris: menos de 75 %.</p>
 <input type=search placeholder="Busca un equipo o jugador" aria-label="Busca un equipo o jugador">{''.join(cuerpo)}</main>
 <script>document.querySelector('input').oninput=e=>{{const q=e.target.value.toLowerCase();
 document.querySelectorAll('.p').forEach(d=>d.hidden=!d.textContent.toLowerCase().includes(q))}}</script></html>"""
