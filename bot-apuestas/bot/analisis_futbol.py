@@ -31,6 +31,15 @@ class AnalisisLiga:
     def _vale(m, l, v):
         return m and all(e in m.idx and m.muestra[m.idx[e]] >= 5 for e in (l, v))
 
+    def esperado(self, l, v):
+        """Resumen legible: lo que el historico de ambos equipos hace esperar."""
+        out = []
+        for nombre, m in [("goles", self.goles)] + [(STATS[s], self.stats[s]) for s in ("ST", "C", "Y")]:
+            if self._vale(m, l, v):
+                a, b = m.goles_esperados(l, v)
+                out.append(f"{nombre} {a:.1f}-{b:.1f}".replace(".", ","))
+        return "; ".join(out)
+
     def opciones(self, l, v, minimos=(0.6, 0.7, 0.85)):
         """[(clave, probabilidad)] de todo lo que supera el minimo mas bajo."""
         out = {}

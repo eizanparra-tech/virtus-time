@@ -16,7 +16,7 @@ from .datos_futbol import historico, leer
 from .elo import EloBaloncesto, EloTenis, sets
 from .futbol import ModeloFutbol
 from .jugadores import FUTBOL, NBA, ModeloJugadores, limpiar
-from .seleccion import bien_pagadas, dificil, mismo_partido, segura, simples
+from .seleccion import bien_pagadas, dificil, mismo_partido, por_partido, segura, simples
 
 RAIZ = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "datos")
 FD = "https://www.football-data.co.uk"
@@ -54,6 +54,9 @@ CUOTA_MINIMA = 1.15  # equivale a un 87 % de probabilidad; fallo historico infer
 POCO_FIABLES = {"jugador faltas"}  # en la zona alta acertaba 8 puntos menos de lo previsto
 # Desviacion tipica de los puntos NBA fuera de muestra
 SD_NBA = {"total": 18.9, "dif": 14.9, "equipo": 12.0}
+
+
+ESPERADO = {}  # partido -> resumen de lo que se espera
 
 
 def suelo(cuota_minima):
@@ -131,6 +134,7 @@ def futbol(ahora, limite):
             out.append(pick("Futbol " + d, t, f"{f['local']} - {f['visitante']}",
                             texto(("goles", k), f["local"], f["visitante"]), p, "bien pagada",
                             (LIGAS_ESPN.get(d, d), t), "fd", c))
+        ESPERADO[f"{f['local']} - {f['visitante']}"] = ligas[d].esperado(f["local"], f["visitante"])
         for clave, p in ligas[d].opciones(f["local"], f["visitante"], P_LINEAS):
             out.append(pick("Futbol " + d, t, f"{f['local']} - {f['visitante']}",
                             texto(clave, f["local"], f["visitante"]), p, clave[0],
@@ -204,6 +208,7 @@ def nba(ahora, limite):
             add("gana " + e, p[k], "ganador NBA", (g["cuotas"] or {}).get(k))
         x, y = pts.goles_esperados(l, v)
         x, y = x - resta["home"], y - resta["away"]
+        ESPERADO[f"{l} - {v}"] = f"puntos {x:.0f}-{y:.0f}"
         for q in P_LINEAS:
             for quien, mu, sd, fam in (("", x + y, SD_NBA["total"], "puntos totales"),
                                        (" de " + l, x, SD_NBA["equipo"], "puntos equipo"),
@@ -234,6 +239,7 @@ def tenis(ahora, limite):
             if min(m.n[a], m.n[b]) < 15:
                 continue  # sin historial suficiente no se opina
             p = m.predecir(a, b, x["superficie"], x["sets"])["1"]
+            ESPERADO[f"{a} - {b}"] = f"victoria {p:.0%}-{1 - p:.0%}"
             ops = [("gana " + a, p, "ganador tenis"), ("gana " + b, 1 - p, "ganador tenis")]
             if x["sets"] == 3:
                 s = sets(p)
@@ -261,6 +267,8 @@ def main():
     ap.add_argument("--combinadas", action="store_true")
     ap.add_argument("--dias", type=int, default=2)
     ap.add_argument("--partido", help="muestra TODOS los mercados de los partidos con ese texto")
+    ap.add_argument("--hoy", action="store_true",
+                    help="una recomendacion para cada partido de las proximas 24 horas")
     ap.add_argument("--solo", default="futbol,nba,tenis")
     a = ap.parse_args()
     if not 1.1 <= a.cuota_minima < 1 / P_MIN:
@@ -270,11 +278,25 @@ def main():
         ap.error("--solo admite futbol, nba y tenis")
     ahora, picks = datetime.now(timezone.utc), []
     for d in a.solo.split(","):
-        ps, n = deportes[d](ahora, ahora + timedelta(a.dias))
+        ps, n = deportes[d](ahora, ahora + timedelta(1 if a.hoy else a.dias))
         # El mismo mercado puede salir por varios minimos: se queda uno.
         unicos = {(x["partido"], x["opcion"], x["familia"] == "bien pagada"): x for x in ps if x["p"] >= P_MIN}
         print(f"{d}: {n} partidos, {len(unicos)} apuestas posibles analizadas")
         picks += unicos.values()
+    if a.hoy:
+        # Las de jugador se omiten: dependen de una alineacion que aun no se conoce.
+        ps = por_partido([x for x in picks if x["familia"] != "bien pagada"
+                          and not x["familia"].startswith("jugador")])
+        print("\nUna recomendacion por partido, por hora. (*) = las 3 mas probables")
+        for x in sorted(ps, key=lambda x: x["cuando"]):
+            estrella = "*" if any(x is y for y in ps[:3]) else " "
+            print(f"\n{estrella} {x['cuando']:%d/%m %H:%M}  {x['liga']}  {x['partido']}\n"
+                  f"    {x['opcion']}  |  {x['p']:.0%}  |  solo si pagan {1 / x['p']:.2f} o mas\n"
+                  f"    Se espera: {ESPERADO.get(x['partido'], '')}")
+        if not ps:
+            print("  No hay partidos con datos suficientes.")
+        print("\nHoras de Madrid. Son probabilidades: a este nivel falla 1 de cada 5.")
+        return
     if a.partido:
         texto_ = a.partido.casefold()
         for x in sorted((x for x in picks if texto_ in x["partido"].casefold()),

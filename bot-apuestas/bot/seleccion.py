@@ -23,6 +23,15 @@ def bien_pagadas(mercados, consenso=0.65, cuota_min=1.40, cuota_max=1.65):
     return sorted(out, key=lambda x: -x[2])
 
 
+def por_partido(picks, cuota_min=1.25, p_min=0.75):
+    """La mejor opcion de cada partido, ordenadas de mas a menos probable."""
+    grupos = {}
+    for x in picks:
+        grupos.setdefault(x["partido"], []).append(x)
+    out = [s[0] for v in grupos.values() if (s := simples(v, cuota_min, p_min, 1))]
+    return sorted(out, key=lambda x: -x["p"])
+
+
 # Un pick es un dict con: deporte, partido, grupo, fuente, familia, opcion, p, cuota (o None)...
 
 def _compatibles(x, elegidos):

@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from .__main__ import CUOTA_MINIMA, P_LINEAS, P_MIN, RAIZ, suelo
 from .analisis_futbol import AnalisisLiga, acierta
 from .datos_futbol import historico
-from .seleccion import bien_pagadas, dificil, mismo_partido, segura, simples
+from .seleccion import bien_pagadas, dificil, mismo_partido, por_partido, segura, simples
 
 DESDE = date(2025, 8, 1)
 
@@ -52,6 +52,7 @@ def main():
                                         for x in simples(v, c, suelo(c))])
     for n, f in (("Combinada segura", segura), ("Combinada dificil", dificil)):
         linea(n, [(c["p"], all(x["ok"] for x in c["patas"])) for v in dias.values() if (c := f(v))])
+    linea("Una por partido (--hoy)", [(x["p"], x["ok"]) for v in dias.values() for x in por_partido(v)])
     linea("Dos cosas del mismo partido, cuota 1.30-1.50",
           [(c["p"], all(x["ok"] for x in c["patas"])) for v in dias.values() for c in mismo_partido(v)])
     filas = [f for v in historico(os.path.join(RAIZ, "futbol")).values() for f in v]
